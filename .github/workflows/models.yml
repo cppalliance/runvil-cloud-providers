@@ -46,7 +46,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Build sheet binary
-        run: cargo build --release --locked -p gateway-cloud-providers
+        run: cargo build --release --locked -p runvil-cloud-providers
 
       # On the runner no profile-dir secrets file exists, so the binary
       # reads the provider keys from the workflow env block above. An

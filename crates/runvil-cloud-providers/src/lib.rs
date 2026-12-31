@@ -3,10 +3,10 @@
 //!
 //! One Rust file per provider; each file defines a public descriptor while
 //! auth header shape, pagination, and response mapping stay private to the
-//! file. No other crate links the library. Its `shared-cloud-providers`
-//! binary builds the cloud model sheet (`cloud-provider-models.json`), a
-//! weekly workflow in the separate `cppalliance/runvil-cloud-providers`
-//! repository publishes it, and the Gateway downloads the published sheet.
+//! file. Its `shared-cloud-providers` binary builds the cloud model sheet
+//! (`cloud-provider-models.json`), a weekly workflow in
+//! `cppalliance/runvil-cloud-providers` publishes it, and Runvil clients
+//! download the published sheet.
 
 pub mod providers;
 mod sheet;
@@ -16,9 +16,9 @@ mod taxonomy;
 pub mod validate;
 
 pub use sheet::{build_sheet, fetch_sheet};
-// The sheet vocabulary lives in this crate rather than in the Gateway's type
-// crate, because the binary that writes the sheet lives here. The module
-// itself stays private; these names are the crate's public vocabulary.
+// The sheet vocabulary lives in this crate alongside the binary that writes
+// the sheet. The module itself stays private; these names are the crate's
+// public vocabulary.
 pub use sheet_types::{
     ACCEPTED_SHEET_SCHEMA_VERSION, Deprecation, EnvRole, EnvVar, ModelEntry, ModelKind, Pricing,
     ProviderSlice, Sheet, SliceStatus, Thinking, Tier,
@@ -162,8 +162,7 @@ pub fn error_chain(error: &dyn std::error::Error) -> String {
 }
 
 /// Fetches and normalizes one provider's model list; the per-provider
-/// variance lives behind this seam. The client is injected by the
-/// caller (the Gateway's bounded client, or the binary's own).
+/// variance lives behind this seam. The client is injected by the caller.
 ///
 /// # Errors
 ///

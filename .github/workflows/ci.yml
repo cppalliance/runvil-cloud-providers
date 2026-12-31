@@ -1,21 +1,10 @@
 name: CI
 
-# Test, lint, format, and cross-check the sheet schema of the crate that
-# builds `cloud-provider-models.json`.
-#
-# The schema cross-check is the point of the whole arrangement: this
-# repository derives the sheet schema from its own copy of the sheet types,
-# and the Gateway derives one from its copy. The two `$defs` objects must
-# agree, because the sheet published from here is the sheet a shipped
-# Gateway parses.
+# Test, lint, and format the crate that builds `cloud-provider-models.json`.
 
 on:
   push:
   pull_request:
-  schedule:
-    # Daily, so a Gateway-side schema change surfaces here within a day
-    # even when this repository is quiet.
-    - cron: '0 6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -53,11 +42,6 @@ jobs:
 
       - name: Format
         run: cargo fmt --all --check
-
-      # Compares `$defs` only: the two wrappers may differ in `title` and
-      # key order, and the definitions are what a reader sees.
-      - name: Cross-check the sheet schema
-        run: bash schema/cross-check.sh
 
   supply-chain:
     runs-on: ubuntu-latest

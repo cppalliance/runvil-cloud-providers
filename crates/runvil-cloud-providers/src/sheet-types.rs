@@ -2,11 +2,6 @@
 //! the JSON Schema derived from them, and the schema version this writer
 //! stamps.
 //!
-//! The Gateway derives the same schema from its own copy of these types and
-//! the two `$defs` objects are compared, so a change here that is not made
-//! there shows up as a mismatch rather than as a sheet a shipped Gateway
-//! cannot read.
-//!
 //! `schemars` has no `time` support, and it reads `#[serde(with = ...)]` as a
 //! type path, so the four instant and date fields state their shape through
 //! `#[schemars(schema_with = ...)]` instead.
@@ -18,8 +13,8 @@ use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Serialize};
 use time::{Date, OffsetDateTime};
 
-/// The sheet schema version this writer stamps: the Gateway's reader gates
-/// on it. Bump only on removals and renames; additive fields are marked
+/// The sheet schema version this writer stamps: readers gate on it. Bump
+/// only on removals and renames; additive fields are marked
 /// `#[serde(default)]` so a lagging reader survives them.
 pub const ACCEPTED_SHEET_SCHEMA_VERSION: u32 = 1;
 

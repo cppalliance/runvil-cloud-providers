@@ -8,8 +8,8 @@ use std::net::TcpListener;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
-use gateway_cloud_providers::providers;
-use gateway_cloud_providers::{Sheet, SliceStatus};
+use runvil_cloud_providers::providers;
+use runvil_cloud_providers::{Sheet, SliceStatus};
 
 /// The binary under test, built by Cargo alongside the integration test.
 const BIN: &str = env!("CARGO_BIN_EXE_shared-cloud-providers");

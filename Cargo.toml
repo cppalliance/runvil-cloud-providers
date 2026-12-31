@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
-default-members = ["crates/gateway-cloud-providers"]
+default-members = ["crates/runvil-cloud-providers"]
 
 [workspace.package]
 version = "0.1.0"

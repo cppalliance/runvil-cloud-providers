@@ -1,7 +1,7 @@
 //! The sheet gate: the rendered JSON is checked against this repository's
 //! `sheet.schema.json` before it is written anywhere.
 //!
-//! The publish step overwrites one stable URL that shipped Gateways
+//! The publish step overwrites one stable URL that Runvil clients
 //! download, so a sheet that violates the schema must never reach it. Not
 //! writing the file is also what keeps change detection from ever seeing a
 //! bad sheet: the workflow compares the file that exists.

@@ -52,7 +52,7 @@ async fn build_sheet_emits_accepted_schema_version() {
     assert_eq!(
         sheet.schema_version,
         crate::sheet_types::ACCEPTED_SHEET_SCHEMA_VERSION,
-        "the writer must emit the schema version the gateway reader accepts"
+        "the writer must emit the accepted sheet schema version"
     );
 }
 

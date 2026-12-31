@@ -2,16 +2,12 @@
 //! equal the schema derived from the sheet types.
 //!
 //! `BLESS_SCHEMA=1 cargo test --test sheet_schema` rewrites the artifact.
-//!
-//! The Gateway derives the same schema from its own copy of these types, and
-//! CI compares the two `$defs` objects. A type that drifts here is a schema
-//! that drifts there, which is what the comparison exists to catch.
 
 use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-use gateway_cloud_providers::Sheet;
+use runvil_cloud_providers::Sheet;
 use serde_json::Value;
 
 /// The one command that rewrites the artifact.

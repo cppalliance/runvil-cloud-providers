@@ -1,4 +1,4 @@
-//! Sheet-building binary: a thin `main` over the `gateway-cloud-providers`
+//! Sheet-building binary: a thin `main` over the `runvil-cloud-providers`
 //! library, compiled and run by the aggregation workflow and runnable
 //! locally for testing and sheet building.
 //!
@@ -16,7 +16,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use gateway_cloud_providers::Sheet;
+use runvil_cloud_providers::Sheet;
 
 /// Environment variable holding the previous release's sheet URL.
 const PREVIOUS_SHEET_URL_ENV: &str = "MODELS_SHEET_PREVIOUS_URL";
@@ -63,7 +63,7 @@ fn validate_path(path: Option<&str>) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match gateway_cloud_providers::validate::check_json(&json) {
+    match runvil_cloud_providers::validate::check_json(&json) {
         Ok(violations) if violations.is_empty() => {
             eprintln!("shared-cloud-providers: {path}: valid");
             ExitCode::SUCCESS
@@ -72,7 +72,7 @@ fn validate_path(path: Option<&str>) -> ExitCode {
             eprintln!(
                 "shared-cloud-providers: {path}: invalid, {} violation(s):\n{}",
                 violations.len(),
-                gateway_cloud_providers::validate::report(&violations)
+                runvil_cloud_providers::validate::report(&violations)
             );
             ExitCode::FAILURE
         }
@@ -97,10 +97,9 @@ fn default_output_path() -> String {
     )
 }
 
-/// Resolves the operator's home directory, mirroring the ART-009
-/// convention (`USERPROFILE` on Windows, `HOME` otherwise) rather than
-/// importing `gateway-local`, which would pull the local-inference
-/// stack into this thin sheet-building binary.
+/// Resolves the operator's home directory (`USERPROFILE` on Windows,
+/// `HOME` otherwise) directly so this thin sheet-building binary stays
+/// self-contained.
 fn home_dir() -> Option<PathBuf> {
     #[cfg(windows)]
     let home = std::env::var_os("USERPROFILE");
@@ -176,20 +175,20 @@ async fn run(output: Option<&str>) -> Result<String, Box<dyn std::error::Error>>
         PreviousSheet::FirstRun => None,
         PreviousSheet::Fetched(sheet) => Some(sheet),
     };
-    let keys = |provider: &gateway_cloud_providers::Provider| {
+    let keys = |provider: &runvil_cloud_providers::Provider| {
         provider
             .key_env
             .and_then(|key_env| std::env::var(key_env).ok())
     };
-    let sheet = gateway_cloud_providers::build_sheet(&client, previous, &keys).await;
+    let sheet = runvil_cloud_providers::build_sheet(&client, previous, &keys).await;
     let mut json = serde_json::to_string_pretty(&sheet)?;
     json.push('\n');
-    let violations = gateway_cloud_providers::validate::check_json(&json)?;
+    let violations = runvil_cloud_providers::validate::check_json(&json)?;
     if !violations.is_empty() {
         return Err(format!(
             "the built sheet violates the schema ({} violation(s)); nothing was written:\n{}",
             violations.len(),
-            gateway_cloud_providers::validate::report(&violations)
+            runvil_cloud_providers::validate::report(&violations)
         )
         .into());
     }
@@ -217,9 +216,9 @@ async fn previous_sheet(
     let Some(url) = url.filter(|url| !url.is_empty()) else {
         return Ok(PreviousSheet::FirstRun);
     };
-    match gateway_cloud_providers::fetch_sheet(client, url).await {
+    match runvil_cloud_providers::fetch_sheet(client, url).await {
         Ok(sheet) => Ok(PreviousSheet::Fetched(sheet)),
-        Err(gateway_cloud_providers::FetchError::NotFound { .. }) => {
+        Err(runvil_cloud_providers::FetchError::NotFound { .. }) => {
             eprintln!(
                 "shared-cloud-providers: no previous release at {url} (HTTP 404); building without history"
             );
@@ -227,7 +226,7 @@ async fn previous_sheet(
         }
         Err(err) => Err(format!(
             "previous sheet at {url}: {}",
-            gateway_cloud_providers::error_chain(&err)
+            runvil_cloud_providers::error_chain(&err)
         )
         .into()),
     }

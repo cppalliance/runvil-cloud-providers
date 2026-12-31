@@ -1,5 +1,5 @@
 [package]
-name = "gateway-cloud-providers"
+name = "runvil-cloud-providers"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,7 @@ repository.workspace = true
 publish = false
 
 [lib]
-name = "gateway_cloud_providers"
+name = "runvil_cloud_providers"
 path = "src/lib.rs"
 
 [[bin]]

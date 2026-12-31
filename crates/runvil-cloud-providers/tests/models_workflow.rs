@@ -1,9 +1,4 @@
 //! The data workflow stays pointed at the rolling `models` tag.
-//!
-//! `schema/pin.json` names a Gateway commit so the schema cross-check in
-//! `ci.yml` has a fixed thing to compare against. The weekly data refresh
-//! must not read it: a pin exists to freeze the schema's shape, and a
-//! stale pin must never be able to freeze the models the sheet reports.
 
 /// The workflow that publishes the sheet.
 const MODELS_WORKFLOW: &str = include_str!("../../../.github/workflows/models.yml");
@@ -41,15 +36,4 @@ fn the_data_workflow_reads_the_rolling_tag_for_both_urls() {
         MODELS_WORKFLOW.contains("gh release upload models \"$SHEET\""),
         "the publish step must upload into the rolling `models` tag"
     );
-}
-
-#[test]
-fn the_data_workflow_never_reads_the_schema_pin() {
-    for forbidden in ["pin.json", "schema/pin", "schema/pin.json"] {
-        assert!(
-            !MODELS_WORKFLOW.contains(forbidden),
-            "the data workflow must not read `{forbidden}`: a stale schema pin \
-             would then be able to freeze the weekly data refresh"
-        );
-    }
 }

@@ -6,8 +6,3 @@
 *.icns binary
 *.gguf binary
 *.bin binary
-# The UI sources are bundled by esbuild; CRLF conversion on Windows
-# checkouts would change bundle bytes between platforms.
-crates/gateway/config-ui/ui/** text eol=lf
-# Images are not text; the blanket rules above must not convert them.
-crates/gateway/config-ui/ui/**/*.png binary
