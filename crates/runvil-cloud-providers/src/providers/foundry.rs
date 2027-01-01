@@ -24,16 +24,12 @@
 //! from live responses on 2026-09-15. A request naming an unknown
 //! filter field gets the valid ones back in the error body.
 
-use crate::sheet_types::{ModelEntry, Tier};
+use crate::providers::openai_shape::base_entry;
+use crate::sheet_types::{Deprecation, ModelEntry, ModelKind, Tier};
+use crate::{FetchError, Provider};
 use serde::Deserialize;
 use time::format_description::well_known::Rfc3339;
 use time::{Date, OffsetDateTime};
-
-use crate::providers::openai_shape::base_entry;
-use crate::{FetchError, Provider};
-
-#[path = "foundry-taxonomy.rs"]
-pub(crate) mod taxonomy;
 
 /// The Azure AI Foundry provider descriptor: the catalog endpoint is
 /// keyless. `openai_base_url` stays `None` because inference remains
@@ -59,6 +55,9 @@ const PAGE_SIZE: u32 = 100;
 /// The offer label marking a model Azure serves and bills itself, as
 /// opposed to a mirrored registry entry that is merely listed.
 const SERVED_OFFER: &str = "standard-paygo";
+
+/// The lifecycle labels that mean a model is on its way out.
+const SUNSET_LIFECYCLES: &[&str] = &["retired", "deprecated", "legacy"];
 
 /// Fetches and normalizes Foundry's catalog, following the continuation
 /// token until the final page; the endpoint is keyless, so no
@@ -86,7 +85,7 @@ pub(crate) async fn fetch(
         };
         token = Some(next);
     }
-    taxonomy::apply(&mut entries);
+    apply_taxonomy(&mut entries);
     Ok(entries)
 }
 
@@ -126,9 +125,8 @@ struct Page {
 }
 
 /// One model card as the wire reports it. `assetId`, `registryName`,
-/// `version`, `summary`, `keywords`, `license`, `popularity`,
-/// `deploymentOptions`, `playgroundLimits`, `fineTuningTasks`, and the
-/// variant and quota blocks are ignored.
+/// `version`, `keywords`, `license`, `popularity`, `deploymentOptions`,
+/// `playgroundLimits`, `fineTuningTasks`, and variant/quota blocks are ignored.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct WireModel {
@@ -192,7 +190,7 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
         .and_then(|limits| limits.supported_output_modalities.as_deref())
         .unwrap_or_default();
     let tasks = model.inference_tasks.as_deref().unwrap_or_default();
-    entry.kind = taxonomy::model_kind(tasks, outputs);
+    entry.kind = model_kind(tasks, outputs);
     entry.context_window = text_limits.and_then(|limits| limits.input_context_window);
     entry.max_output = text_limits.and_then(|limits| limits.max_output_tokens);
     if let Some(inputs) = limits.and_then(|l| l.supported_input_modalities.as_deref()) {
@@ -211,8 +209,6 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
     entry.languages = limits
         .and_then(|limits| limits.supported_languages.clone())
         .unwrap_or_default();
-    // The catalog reports a blank string, not null, for a card with no
-    // retirement date.
     let retirement = model
         .deprecation
         .as_ref()
@@ -220,11 +216,96 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
         .map(str::trim)
         .filter(|value| !value.is_empty())
         .and_then(parse_wire_date);
-    entry.deprecation = taxonomy::deprecation_of(model.lifecycle.as_deref(), retirement);
-    if let Some(family) = taxonomy::family_of(model.publisher.as_deref()) {
+    entry.deprecation = deprecation_of(model.lifecycle.as_deref(), retirement);
+    if let Some(family) = family_of(model.publisher.as_deref()) {
         entry.family = family;
     }
     entry
+}
+
+/// Sunset information from the lifecycle label and the parsed retirement date.
+fn deprecation_of(lifecycle: Option<&str>, date: Option<Date>) -> Option<Deprecation> {
+    let label = lifecycle
+        .map(str::trim)
+        .filter(|label| !label.is_empty())
+        .map(str::to_lowercase);
+    let sunset = label
+        .as_deref()
+        .is_some_and(|label| SUNSET_LIFECYCLES.contains(&label));
+    if !sunset && date.is_none() {
+        return None;
+    }
+    Some(Deprecation {
+        status: if sunset {
+            label.unwrap_or_default()
+        } else {
+            "retires".to_owned()
+        },
+        date,
+        replacement: None,
+    })
+}
+
+/// The family for one card: the publisher, lowercased.
+fn family_of(publisher: Option<&str>) -> Option<String> {
+    publisher
+        .map(str::trim)
+        .filter(|publisher| !publisher.is_empty())
+        .map(str::to_lowercase)
+}
+
+/// The workload from the card's inference tasks, falling back to output modality.
+fn model_kind(tasks: &[String], output_modalities: &[String]) -> ModelKind {
+    for task in tasks {
+        let kind = match task.as_str() {
+            "chat-completion" | "chat-completions" | "responses" | "messages"
+            | "text-generation" => ModelKind::Chat,
+            "embeddings" => ModelKind::Embedding,
+            "text-to-image" | "image-to-image" => ModelKind::Image,
+            "text-to-speech" | "audio-generation" => ModelKind::Speech,
+            "speech-to-text" | "automatic-speech-recognition" | "speech-translation" => {
+                ModelKind::Transcription
+            }
+            "text-classification"
+            | "image-classification"
+            | "image-to-text"
+            | "summarization"
+            | "translation"
+            | "detect-language"
+            | "data-generation"
+            | "health-entity-extraction"
+            | "document-pii-extraction" => ModelKind::Classifier,
+            _ => continue,
+        };
+        return kind;
+    }
+    kind_from_outputs(output_modalities)
+}
+
+/// The workload from the output modality alone.
+fn kind_from_outputs(output_modalities: &[String]) -> ModelKind {
+    let has = |wanted: &str| output_modalities.iter().any(|modality| modality == wanted);
+    if has("embeddings") {
+        ModelKind::Embedding
+    } else if has("video") {
+        ModelKind::Video
+    } else if has("image") {
+        ModelKind::Image
+    } else if has("audio") {
+        ModelKind::Speech
+    } else {
+        ModelKind::Chat
+    }
+}
+
+/// Fills the family for entries with no publisher so every entry leaves
+/// the fetch with a non-empty family.
+pub(crate) fn apply_taxonomy(entries: &mut [ModelEntry]) {
+    for entry in entries.iter_mut() {
+        if entry.family.is_empty() {
+            entry.family = entry.id.clone();
+        }
+    }
 }
 
 /// Parses a wire timestamp into a calendar date; an unparseable value
@@ -237,15 +318,10 @@ fn parse_wire_date(value: &str) -> Option<Date> {
 
 #[cfg(test)]
 mod tests {
-    use crate::sheet_types::ModelKind;
     use time::Month;
 
     use super::*;
 
-    /// A trimmed excerpt of the verified 2026-09-15 live payload: a
-    /// reasoning chat model, a retired card with a retirement date,
-    /// an image model, and an embedding model whose task vocabulary the
-    /// mapping does not know.
     const PAGE_1: &str = r#"{
   "summaries": [
     { "name": "claude-mythos-5-1", "displayName": "Claude Mythos 5.1 (gated)",
@@ -282,8 +358,12 @@ mod tests {
     fn entries() -> Vec<ModelEntry> {
         let page: Page = serde_json::from_str(PAGE_1).expect("fixture must parse as a page");
         let mut entries: Vec<ModelEntry> = page.summaries.iter().map(normalize_model).collect();
-        taxonomy::apply(&mut entries);
+        apply_taxonomy(&mut entries);
         entries
+    }
+
+    fn strings(values: &[&str]) -> Vec<String> {
+        values.iter().map(|value| (*value).to_owned()).collect()
     }
 
     #[test]
@@ -323,10 +403,7 @@ mod tests {
         assert_eq!(entry.family, "microsoft");
         assert_eq!(entry.released_at, None, "a null createdTime maps to none");
         let deprecation = entry.deprecation.as_ref().expect("the date must map");
-        assert_eq!(
-            deprecation.status, "retires",
-            "a card with a date but no sunset label gets a neutral status"
-        );
+        assert_eq!(deprecation.status, "retires");
         assert_eq!(
             deprecation.date,
             Date::from_calendar_date(2025, Month::August, 30).ok()
@@ -339,49 +416,30 @@ mod tests {
         let entry = &entries()[2];
         assert_eq!(entry.kind, ModelKind::Image);
         assert_eq!(entry.images, Some(true));
-        assert_eq!(
-            entry.context_window, None,
-            "an image card reports no limits"
-        );
+        assert_eq!(entry.context_window, None);
         assert_eq!(entry.family, "black forest labs");
-        assert!(
-            entry.deprecation.is_none(),
-            "a blank retirement date on a live card is no deprecation"
-        );
+        assert!(entry.deprecation.is_none());
     }
 
     #[test]
     fn a_publisherless_retired_card_keeps_its_id_and_its_status() {
         let entry = &entries()[3];
-        assert_eq!(
-            entry.family, "cohere-embed-v4",
-            "a card with no publisher keeps its id as the family"
-        );
+        assert_eq!(entry.family, "cohere-embed-v4");
         let deprecation = entry.deprecation.as_ref().expect("Retired must map");
         assert_eq!(deprecation.status, "retired");
-        assert_eq!(
-            deprecation.date, None,
-            "a sunset label with no date keeps the status alone"
-        );
+        assert_eq!(deprecation.date, None);
     }
 
     #[test]
     fn request_body_omits_the_token_on_the_first_page_and_includes_it_after() {
         let first = request_body(None);
-        assert!(
-            first.get("continuationToken").is_none(),
-            "the first page sends no token: {first}"
-        );
+        assert!(first.get("continuationToken").is_none());
         assert_eq!(first["pageSize"], serde_json::json!(PAGE_SIZE));
         assert_eq!(
             first["filters"][1]["values"][0],
-            serde_json::json!(SERVED_OFFER),
-            "the served-offer filter drops the mirrored registry"
+            serde_json::json!(SERVED_OFFER)
         );
-        assert_eq!(
-            first["order"][0]["field"], "Name",
-            "ordering by name keeps the sheet stable across runs"
-        );
+        assert_eq!(first["order"][0]["field"], "Name");
         let next = request_body(Some("token-a"));
         assert_eq!(next["continuationToken"], serde_json::json!("token-a"));
     }
@@ -396,26 +454,101 @@ mod tests {
             next_token(&page("token-b"), None).as_deref(),
             Some("token-b")
         );
-        assert_eq!(next_token(&page(""), None), None, "an empty token ends it");
-        assert_eq!(
-            next_token(&page("token-b"), Some("token-b")),
-            None,
-            "a server repeating the token it was given must not loop the fetch"
-        );
+        assert_eq!(next_token(&page(""), None), None);
+        assert_eq!(next_token(&page("token-b"), Some("token-b")), None);
     }
 
     #[test]
     fn descriptor_is_keyless_with_no_variables_and_a_global_catalog() {
-        assert_eq!(PROVIDER.key_env, None, "the catalog needs no credential");
-        assert!(
-            PROVIDER.env_vars.is_empty(),
-            "no endpoint or key variable is read any more"
-        );
+        assert_eq!(PROVIDER.key_env, None);
+        assert!(PROVIDER.env_vars.is_empty());
         assert_eq!(PROVIDER.base_url, "https://api.catalog.azureml.ms");
+        assert_eq!(PROVIDER.openai_base_url, None);
+    }
+
+    #[test]
+    fn publisher_is_the_family_lowercased() {
         assert_eq!(
-            PROVIDER.openai_base_url, None,
-            "inference stays per-resource, so no chat base is published"
+            family_of(Some("Black Forest Labs")).as_deref(),
+            Some("black forest labs")
         );
+        assert_eq!(family_of(Some("  OpenAI  ")).as_deref(), Some("openai"));
+        assert_eq!(family_of(Some("   ")), None);
+        assert_eq!(family_of(None), None);
+    }
+
+    #[test]
+    fn inference_tasks_name_the_workload() {
+        let cases: &[(&str, ModelKind)] = &[
+            ("messages", ModelKind::Chat),
+            ("responses", ModelKind::Chat),
+            ("chat-completion", ModelKind::Chat),
+            ("embeddings", ModelKind::Embedding),
+            ("text-to-image", ModelKind::Image),
+            ("text-to-speech", ModelKind::Speech),
+            ("speech-to-text", ModelKind::Transcription),
+            ("automatic-speech-recognition", ModelKind::Transcription),
+            ("text-classification", ModelKind::Classifier),
+            ("document-pii-extraction", ModelKind::Classifier),
+        ];
+        for &(task, expected) in cases {
+            assert_eq!(model_kind(&strings(&[task]), &[]), expected, "task {task}");
+        }
+    }
+
+    #[test]
+    fn the_first_recognized_task_wins() {
+        assert_eq!(
+            model_kind(&strings(&["text-to-image", "image-to-image"]), &[]),
+            ModelKind::Image
+        );
+    }
+
+    #[test]
+    fn an_unknown_task_falls_back_to_the_output_modality() {
+        let unknown = strings(&["some-future-task"]);
+        assert_eq!(
+            model_kind(&unknown, &strings(&["embeddings"])),
+            ModelKind::Embedding
+        );
+        assert_eq!(model_kind(&unknown, &strings(&["video"])), ModelKind::Video);
+        assert_eq!(
+            model_kind(&unknown, &strings(&["text", "image"])),
+            ModelKind::Image
+        );
+        assert_eq!(
+            model_kind(&unknown, &strings(&["audio"])),
+            ModelKind::Speech
+        );
+        assert_eq!(model_kind(&unknown, &strings(&["text"])), ModelKind::Chat);
+        assert_eq!(model_kind(&[], &[]), ModelKind::Chat);
+    }
+
+    #[test]
+    fn live_lifecycle_spellings_are_not_deprecations() {
+        for label in ["Generally Available", "Generally available", "Preview"] {
+            assert!(deprecation_of(Some(label), None).is_none());
+        }
+        let legacy = deprecation_of(Some("Legacy"), None).expect("Legacy is a sunset label");
+        assert_eq!(legacy.status, "legacy");
+        assert_eq!(legacy.date, None);
+        let dated = deprecation_of(Some("Preview"), Date::from_ordinal_date(2027, 1).ok())
+            .expect("a retirement date deprecates whatever the label says");
+        assert_eq!(dated.status, "retires");
+        assert!(deprecation_of(None, None).is_none());
+    }
+
+    #[test]
+    fn apply_fills_only_empty_families() {
+        let mut entries = vec![
+            crate::taxonomy::fixture::entry("gpt-5.4"),
+            crate::taxonomy::fixture::entry("claude-mythos-5-1"),
+        ];
+        entries[1].family = "anthropic".to_owned();
+        apply_taxonomy(&mut entries);
+        assert_eq!(entries[0].family, "gpt-5.4");
+        assert_eq!(entries[1].family, "anthropic");
+        assert!(entries.iter().all(|entry| entry.variant_of.is_none()));
     }
 
     #[tokio::test]
@@ -437,9 +570,6 @@ mod tests {
                 PAGE_2.to_owned(),
             ] {
                 let (mut stream, _) = listener.accept().expect("accept fixture client");
-                // Read the request before replying, as in the sheet.rs
-                // fixture server: answering early is a protocol error.
-                // The read timeout bounds the capture.
                 let _ = stream.set_read_timeout(Some(std::time::Duration::from_millis(200)));
                 let mut request = Vec::new();
                 let mut buf = [0_u8; 4096];
@@ -465,27 +595,14 @@ mod tests {
             .await
             .expect("a keyless fetch with no credential must succeed");
         let requests = server.join().expect("fixture server must finish");
-        assert_eq!(
-            requests.len(),
-            2,
-            "the fetch follows the continuation token"
-        );
+        assert_eq!(requests.len(), 2);
         let (first, second) = (&requests[0], &requests[1]);
-        assert!(
-            first.starts_with("POST /asset-gallery/v1.0/models"),
-            "the catalog is a POST: {first}"
-        );
+        assert!(first.starts_with("POST /asset-gallery/v1.0/models"));
         for request in &requests {
-            assert!(
-                !request.to_lowercase().contains("authorization"),
-                "a keyless provider sends no credential: {request}"
-            );
+            assert!(!request.to_lowercase().contains("authorization"));
         }
-        assert!(
-            second.contains("page-2"),
-            "the second request includes the token: {second}"
-        );
-        assert_eq!(entries.len(), 5, "both pages land in one list");
+        assert!(second.contains("page-2"));
+        assert_eq!(entries.len(), 5);
         assert_eq!(entries[4].id, "gpt-5.4");
         assert_eq!(entries[4].family, "openai");
     }

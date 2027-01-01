@@ -12,9 +12,6 @@ pub mod gaps;
 pub mod overrides;
 pub mod providers;
 mod sheet;
-#[path = "sheet-controls.rs"]
-mod sheet_controls;
-#[path = "sheet-types.rs"]
 mod sheet_types;
 mod taxonomy;
 pub mod validate;
@@ -212,5 +209,306 @@ pub async fn fetch_models(
 }
 
 #[cfg(test)]
-#[path = "lib-tests.rs"]
-mod tests;
+mod tests {
+    use std::collections::BTreeSet;
+
+    use crate::sheet_types::{ModelEntry, Tier};
+
+    use super::{FetchError, Provider, error_chain, fetch_models, providers};
+
+    #[test]
+    fn the_http_variant_reaches_the_transport_error() {
+        let Err(transport) = reqwest::Proxy::all("http://") else {
+            panic!("a proxy URL with an empty host must not build");
+        };
+        let error = FetchError::from(transport);
+        let Some(cause) = std::error::Error::source(&error) else {
+            panic!("the http variant returns its transport cause from source()");
+        };
+        let Some(transport) = cause.downcast_ref::<reqwest::Error>() else {
+            panic!("the transport cause is the reqwest error itself");
+        };
+        assert!(transport.is_builder());
+    }
+
+    fn apply_provider_taxonomy(name: &str, entries: &mut [ModelEntry]) -> bool {
+        match name {
+            "anthropic" => crate::providers::anthropic::apply_taxonomy(entries),
+            "azure_speech" => crate::providers::azure_speech::apply_taxonomy(entries),
+            "baidu" => crate::providers::baidu::apply_taxonomy(entries),
+            "bedrock" => crate::providers::bedrock::apply_taxonomy(entries),
+            "cohere" => crate::providers::cohere::apply_taxonomy(entries),
+            "deepgram" => crate::providers::deepgram::apply_taxonomy(entries),
+            "deepseek" => crate::providers::deepseek::apply_taxonomy(entries),
+            "elevenlabs" => crate::providers::elevenlabs::apply_taxonomy(entries),
+            "foundry" => crate::providers::foundry::apply_taxonomy(entries),
+            "gemini" => crate::providers::gemini::apply_taxonomy(entries),
+            "groq" => crate::providers::groq::apply_taxonomy(entries),
+            "leonardo" => crate::providers::leonardo::apply_taxonomy(entries),
+            "meta" => crate::providers::meta::apply_taxonomy(entries),
+            "minimax" => crate::providers::minimax::apply_taxonomy(entries),
+            "mistral" => crate::providers::mistral::apply_taxonomy(entries),
+            "moonshot" => crate::providers::moonshot::apply_taxonomy(entries),
+            "nvidia" => crate::providers::nvidia::apply_taxonomy(entries),
+            "openai" => crate::providers::openai::apply_taxonomy(entries),
+            "openrouter" => crate::providers::openrouter::apply_taxonomy(entries),
+            "qwen" => crate::providers::qwen::apply_taxonomy(entries),
+            "soniox" => crate::providers::soniox::apply_taxonomy(entries),
+            "stepfun" => crate::providers::stepfun::apply_taxonomy(entries),
+            "xai" => crate::providers::xai::apply_taxonomy(entries),
+            _ => return false,
+        }
+        true
+    }
+
+    const FIXTURES: &[(&str, &str)] = &[
+        (
+            "anthropic",
+            include_str!("../tests/fixtures/2026-09-14-anthropic.json"),
+        ),
+        (
+            "cohere",
+            include_str!("../tests/fixtures/2026-09-14-cohere.json"),
+        ),
+        (
+            "deepgram",
+            include_str!("../tests/fixtures/2026-09-14-deepgram.json"),
+        ),
+        (
+            "deepseek",
+            include_str!("../tests/fixtures/2026-09-14-deepseek.json"),
+        ),
+        (
+            "gemini",
+            include_str!("../tests/fixtures/2026-09-14-gemini.json"),
+        ),
+        (
+            "meta",
+            include_str!("../tests/fixtures/2026-09-14-meta.json"),
+        ),
+        (
+            "mistral",
+            include_str!("../tests/fixtures/2026-09-14-mistral.json"),
+        ),
+        (
+            "moonshot",
+            include_str!("../tests/fixtures/2026-09-14-moonshot.json"),
+        ),
+        (
+            "nvidia",
+            include_str!("../tests/fixtures/2026-09-14-nvidia.json"),
+        ),
+        (
+            "openai",
+            include_str!("../tests/fixtures/2026-09-14-openai.json"),
+        ),
+        (
+            "openrouter",
+            include_str!("../tests/fixtures/2026-09-14-openrouter.json"),
+        ),
+        (
+            "qwen",
+            include_str!("../tests/fixtures/2026-09-14-qwen.json"),
+        ),
+        ("xai", include_str!("../tests/fixtures/2026-09-14-xai.json")),
+    ];
+
+    #[test]
+    fn every_fixture_entry_has_a_family() {
+        for &(name, json) in FIXTURES {
+            assert!(
+                providers().iter().any(|provider| provider.name == name),
+                "fixture provider `{name}` is not registered"
+            );
+            let mut entries = crate::taxonomy::fixture::entries(json);
+            assert!(
+                apply_provider_taxonomy(name, &mut entries),
+                "fixture provider `{name}` is not in the taxonomy dispatch"
+            );
+            for entry in &entries {
+                assert!(
+                    !entry.family.is_empty(),
+                    "{name}: {} has an empty family",
+                    entry.id
+                );
+            }
+        }
+    }
+
+    const PRIME: &[(&str, &str, &str)] = &[
+        ("anthropic", "Anthropic", "https://api.anthropic.com"),
+        ("openai", "OpenAI", "https://api.openai.com/v1"),
+        (
+            "gemini",
+            "Google Gemini",
+            "https://generativelanguage.googleapis.com",
+        ),
+        ("xai", "xAI", "https://api.x.ai"),
+        ("deepseek", "DeepSeek", "https://api.deepseek.com"),
+        (
+            "qwen",
+            "Alibaba Qwen",
+            "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+        ),
+        ("moonshot", "Moonshot AI", "https://api.moonshot.ai/v1"),
+        ("meta", "Meta", "https://api.meta.ai/v1"),
+        ("elevenlabs", "ElevenLabs", "https://api.elevenlabs.io"),
+        ("deepgram", "Deepgram", "https://api.deepgram.com"),
+    ];
+
+    const SUBPRIME: &[(&str, &str, &str)] = &[
+        ("mistral", "Mistral AI", "https://api.mistral.ai"),
+        ("cohere", "Cohere", "https://api.cohere.com"),
+        ("baidu", "Baidu", "https://qianfan.baidubce.com"),
+        ("minimax", "MiniMax", "https://api.minimax.io/v1"),
+        ("stepfun", "StepFun", "https://api.stepfun.ai/v1"),
+        (
+            "bedrock",
+            "Amazon Bedrock",
+            "https://bedrock.us-east-1.amazonaws.com",
+        ),
+        (
+            "foundry",
+            "Azure AI Foundry",
+            "https://api.catalog.azureml.ms",
+        ),
+        ("nvidia", "NVIDIA", "https://integrate.api.nvidia.com/v1"),
+        ("groq", "Groq", "https://api.groq.com/openai/v1"),
+        ("soniox", "Soniox", "https://api.soniox.com"),
+        (
+            "azure_speech",
+            "Azure Speech",
+            "https://{region}.cognitiveservices.azure.com",
+        ),
+        (
+            "leonardo",
+            "Leonardo",
+            "https://cloud.leonardo.ai/api/rest/v1",
+        ),
+    ];
+
+    const AGGREGATOR: &[(&str, &str, &str)] =
+        &[("openrouter", "OpenRouter", "https://openrouter.ai")];
+
+    const KEYLESS: &[&str] = &["foundry", "nvidia", "openrouter"];
+
+    fn decision_record() -> impl Iterator<Item = (&'static str, &'static str, &'static str, Tier)> {
+        PRIME
+            .iter()
+            .map(|&(name, display, url)| (name, display, url, Tier::Prime))
+            .chain(
+                SUBPRIME
+                    .iter()
+                    .map(|&(name, display, url)| (name, display, url, Tier::Subprime)),
+            )
+            .chain(
+                AGGREGATOR
+                    .iter()
+                    .map(|&(name, display, url)| (name, display, url, Tier::Aggregator)),
+            )
+    }
+
+    #[test]
+    fn registry_names_are_unique() {
+        let mut seen = BTreeSet::new();
+        for provider in providers() {
+            assert!(seen.insert(provider.name), "duplicate: {}", provider.name);
+        }
+    }
+
+    #[test]
+    fn registry_key_envs_are_unique() {
+        let mut seen = BTreeSet::new();
+        for provider in providers() {
+            let Some(key_env) = provider.key_env else {
+                continue;
+            };
+            assert!(seen.insert(key_env), "duplicate key env: {key_env}");
+        }
+    }
+
+    #[test]
+    fn all_decision_record_providers_are_registered() {
+        let registered: BTreeSet<&str> = providers().iter().map(|provider| provider.name).collect();
+        for (name, _, _, tier) in decision_record() {
+            assert!(registered.contains(name), "missing `{name}`");
+            let provider = providers()
+                .iter()
+                .find(|provider| provider.name == name)
+                .expect("checked above");
+            assert_eq!(provider.tier, tier, "`{name}` must be {tier:?}");
+        }
+    }
+
+    #[test]
+    fn descriptors_match_decision_record() {
+        for provider in providers() {
+            let Some((_, display_name, base_url, _)) =
+                decision_record().find(|(name, ..)| *name == provider.name)
+            else {
+                panic!(
+                    "registered provider `{}` is not in the decision record",
+                    provider.name
+                );
+            };
+            assert_eq!(provider.display_name, display_name);
+            assert_eq!(provider.base_url, base_url);
+            if KEYLESS.contains(&provider.name) {
+                assert!(provider.key_env.is_none());
+            } else {
+                assert!(provider.key_env.is_some_and(|key_env| !key_env.is_empty()));
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn fetch_models_rejects_unsupported_provider() {
+        let provider = Provider {
+            name: "no-such-provider",
+            display_name: "No Such Provider",
+            tier: Tier::Niche,
+            key_env: Some("NO_SUCH_PROVIDER_API_KEY"),
+            base_url: "https://example.invalid",
+            openai_base_url: None,
+            env_vars: &[],
+        };
+        let client = reqwest::Client::new();
+        let Err(err) = fetch_models(&client, &provider, Some("test-key")).await else {
+            panic!("a provider with no fetch implementation must not succeed");
+        };
+        assert!(matches!(err, FetchError::UnsupportedProvider { .. }));
+        assert!(err.to_string().contains("no-such-provider"));
+    }
+
+    #[derive(Debug, thiserror::Error)]
+    #[error("connection reset")]
+    struct Leaf;
+
+    #[derive(Debug, thiserror::Error)]
+    #[error("model sheet unavailable: {message}")]
+    struct Copying {
+        message: String,
+        #[source]
+        source: Leaf,
+    }
+
+    #[derive(Debug, thiserror::Error)]
+    #[error("")]
+    struct Silent;
+
+    #[derive(Debug, thiserror::Error)]
+    #[error("model sheet unavailable")]
+    struct OverSilent(#[source] Silent);
+
+    #[test]
+    fn a_cause_the_outer_message_already_contains_renders_once() {
+        let error = Copying {
+            message: "connection reset".to_owned(),
+            source: Leaf,
+        };
+        let rendered = error_chain(&error);
+        assert_eq!(rendered, "model sheet unavailable: connection reset");
+        assert_eq!(rendered.matches("connection reset").count(), 1);
+        assert_eq!(error_chain(&OverSilent(Silent)), "model sheet unavailable");
+    }
+}

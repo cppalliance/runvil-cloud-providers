@@ -2,23 +2,20 @@
 //! `GET /v1/models` under `https://api.mistral.ai` - Bearer auth and the
 //! OpenAI list envelope around Mistral's `BaseModelCard`: a
 //! `capabilities` object (`completion_chat`, `completion_fim`,
-//! `function_calling`, `vision`, and more), `max_context_length`, and
-//! `deprecation` with `deprecation_replacement_model`. Of the capability
-//! booleans the sheet reads only `function_calling` and `vision`; FIM and
-//! the rest drop out. No pagination, no pricing, no max-output field.
+//! `function_calling`, `vision`, and more), `max_context_length`,
+//! `description`, `aliases`, `default_model_temperature`, and
+//! `deprecation` with `deprecation_replacement_model`. No pagination,
+//! no pricing, no max-output field.
 //!
 //! Docs: <https://docs.mistral.ai/api/endpoint/models>
 
+use crate::providers::openai_shape::{base_entry, fetch_list};
 use crate::sheet_types::{Deprecation, EnvRole, ModelEntry, ModelKind, Tier};
+use crate::taxonomy::{SnapshotStyle, collapse_variants, strip_snapshot};
+use crate::{EnvVarSpec, FetchError, Provider};
 use serde::Deserialize;
 use time::format_description::well_known::Rfc3339;
 use time::{Date, Month, OffsetDateTime};
-
-use crate::providers::openai_shape::{base_entry, fetch_list};
-use crate::{EnvVarSpec, FetchError, Provider};
-
-#[path = "mistral-taxonomy.rs"]
-pub(crate) mod taxonomy;
 
 /// Environment variable the API key arrives under; matches the GitHub
 /// secret name.
@@ -57,7 +54,7 @@ pub(crate) async fn fetch(
     let models: Vec<WireModel> =
         fetch_list(client, &format!("{base_url}{MODELS_PATH}"), key).await?;
     let mut entries: Vec<ModelEntry> = models.iter().map(normalize_model).collect();
-    taxonomy::apply(&mut entries);
+    apply_taxonomy(&mut entries);
     Ok(entries)
 }
 
@@ -77,9 +74,7 @@ struct WireModel {
     deprecation_replacement_model: Option<String>,
 }
 
-/// The capability booleans the sheet reads. The remaining booleans
-/// (`completion_chat`, `completion_fim`, `fine_tuning`,
-/// `classification`, the audio family, `moderation`, `ocr`) drop out.
+/// The capability booleans the sheet reads.
 #[derive(Debug, Deserialize)]
 struct WireCapabilities {
     function_calling: Option<bool>,
@@ -132,13 +127,7 @@ fn parse_deprecation_date(value: &str) -> Option<Date> {
     Date::from_calendar_date(year, Month::try_from(month).ok()?, day).ok()
 }
 
-/// The workload, inferred from the name: the card's capability booleans
-/// report no endpoint kind. Segment matches keep `embed` and `ocr` from
-/// matching inside unrelated words. The OCR line serves Mistral's
-/// document-parsing endpoint, not chat completions; it maps to
-/// `classifier`, the bucket for non-chat text-processing endpoints
-/// (the OpenAI moderation precedent), so the view never offers it as a
-/// chat model.
+/// The workload, inferred from the name.
 fn kind_of(id: &str) -> ModelKind {
     let segments: Vec<&str> = id.split('-').collect();
     let has = |names: &[&str]| segments.iter().any(|segment| names.contains(segment));
@@ -155,14 +144,48 @@ fn kind_of(id: &str) -> ModelKind {
     }
 }
 
+/// The entry's family: the product line for a known prefix, and the
+/// whole id otherwise.
+fn family_of(id: &str) -> String {
+    const LINES: &[(&str, &str)] = &[
+        ("mistral-embed", "embed"),
+        ("codestral-embed", "embed"),
+        ("mistral-ocr", "ocr"),
+        ("mistral-moderation", "moderation"),
+        ("mistral-medium", "mistral-medium"),
+        ("mistral-small", "mistral-small"),
+        ("mistral-code", "mistral-code"),
+        ("mistral-vibe-cli", "mistral-vibe-cli"),
+        ("codestral", "codestral"),
+        ("ministral", "ministral"),
+        ("magistral", "magistral"),
+        ("voxtral", "voxtral"),
+        ("labs-leanstral", "labs-leanstral"),
+    ];
+    for (prefix, family) in LINES {
+        if id == *prefix || id.starts_with(&format!("{prefix}-")) {
+            return (*family).to_owned();
+        }
+    }
+    id.to_owned()
+}
+
+/// Sets every entry's family, then collapses `-YYMM` snapshot suffixes
+/// onto their canonical entries.
+pub(crate) fn apply_taxonomy(entries: &mut [ModelEntry]) {
+    for entry in entries.iter_mut() {
+        entry.family = family_of(&entry.id);
+    }
+    collapse_variants(entries, |id| strip_snapshot(id, SnapshotStyle::YearMonth));
+}
+
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use super::*;
     use crate::providers::openai_shape::ListResponse;
 
-    /// The documented `BaseModelCard` shape (2026-09-14 research
-    /// extraction): a flagship chat model, a FIM-only code model, and a
-    /// deprecated model naming its replacement.
     const LIST: &str = r#"{
   "object": "list",
   "data": [
@@ -242,31 +265,19 @@ mod tests {
     fn capabilities_map_to_entry_fields() {
         let entry = &entries()[0];
         assert_eq!(entry.id, "mistral-large-latest");
-        assert_eq!(
-            entry.display_name, "Mistral Large 3",
-            "the card's name is the display name"
-        );
-        assert_eq!(entry.kind, crate::sheet_types::ModelKind::Chat);
+        assert_eq!(entry.display_name, "Mistral Large 3");
+        assert_eq!(entry.kind, ModelKind::Chat);
         assert_eq!(
             entry.released_at,
-            Date::from_calendar_date(2026, Month::January, 1).ok(),
-            "1767225600 is 2026-01-01T00:00:00Z"
+            Date::from_calendar_date(2026, Month::January, 1).ok()
         );
-        assert_eq!(
-            entry.context_window,
-            Some(262_144),
-            "max_context_length maps to context_window"
-        );
+        assert_eq!(entry.context_window, Some(262_144));
         assert_eq!(entry.description.as_deref(), Some("Flagship model."));
         assert_eq!(entry.aliases, ["mistral-large-2512"]);
-        assert_eq!(
-            entry.tool_calling,
-            Some(true),
-            "function_calling maps to tool_calling"
-        );
-        assert_eq!(entry.images, Some(true), "vision maps to images");
-        assert_eq!(entry.max_output, None, "the endpoint reports no max output");
-        assert!(entry.pricing.is_none(), "the endpoint reports no pricing");
+        assert_eq!(entry.tool_calling, Some(true));
+        assert_eq!(entry.images, Some(true));
+        assert_eq!(entry.max_output, None);
+        assert!(entry.pricing.is_none());
         assert!(entry.deprecation.is_none());
     }
 
@@ -274,11 +285,7 @@ mod tests {
     fn fim_only_capability_is_ignored() {
         let entry = &entries()[1];
         assert_eq!(entry.id, "codestral-latest");
-        assert_eq!(
-            entry.kind,
-            crate::sheet_types::ModelKind::Chat,
-            "completion_fim is ignored; the kind stays chat"
-        );
+        assert_eq!(entry.kind, ModelKind::Chat);
         assert_eq!(entry.tool_calling, Some(false));
         assert_eq!(entry.images, Some(false));
         assert_eq!(entry.context_window, Some(256_000));
@@ -287,21 +294,16 @@ mod tests {
     #[test]
     fn deprecation_maps_with_date_and_replacement() {
         let entry = &entries()[2];
-        assert_eq!(
-            entry.display_name, "mistral-small-2409",
-            "a null name falls back to the id"
-        );
+        assert_eq!(entry.display_name, "mistral-small-2409");
         let deprecation = entry.deprecation.as_ref().expect("deprecation must map");
         assert_eq!(deprecation.status, "deprecated");
         assert_eq!(
             deprecation.date,
-            Date::from_calendar_date(2026, Month::March, 31).ok(),
-            "the deprecation timestamp maps to a calendar date"
+            Date::from_calendar_date(2026, Month::March, 31).ok()
         );
         assert_eq!(
             deprecation.replacement.as_deref(),
-            Some("mistral-small-latest"),
-            "deprecation_replacement_model names the successor"
+            Some("mistral-small-latest")
         );
     }
 
@@ -337,42 +339,25 @@ mod tests {
     fn bare_calendar_date_deprecation_parses() {
         assert_eq!(
             parse_deprecation_date("2026-12-31"),
-            Date::from_calendar_date(2026, Month::December, 31).ok(),
-            "a bare YYYY-MM-DD deprecation date parses"
+            Date::from_calendar_date(2026, Month::December, 31).ok()
         );
-        assert_eq!(
-            parse_deprecation_date("soon"),
-            None,
-            "an unparseable deprecation value keeps no date"
-        );
+        assert_eq!(parse_deprecation_date("soon"), None);
     }
 
     #[test]
     fn name_patterns_infer_the_kind() {
-        let table: &[(&str, crate::sheet_types::ModelKind)] = &[
-            (
-                "voxtral-mini-tts-latest",
-                crate::sheet_types::ModelKind::Speech,
-            ),
-            (
-                "voxtral-mini-tts-2603",
-                crate::sheet_types::ModelKind::Speech,
-            ),
+        let table: &[(&str, ModelKind)] = &[
+            ("voxtral-mini-tts-latest", ModelKind::Speech),
+            ("voxtral-mini-tts-2603", ModelKind::Speech),
             (
                 "voxtral-mini-transcribe-realtime-2602",
-                crate::sheet_types::ModelKind::Transcription,
+                ModelKind::Transcription,
             ),
-            ("mistral-embed", crate::sheet_types::ModelKind::Embedding),
-            (
-                "codestral-embed-2505",
-                crate::sheet_types::ModelKind::Embedding,
-            ),
-            (
-                "mistral-ocr-latest",
-                crate::sheet_types::ModelKind::Classifier,
-            ),
-            ("mistral-small-latest", crate::sheet_types::ModelKind::Chat),
-            ("codestral-latest", crate::sheet_types::ModelKind::Chat),
+            ("mistral-embed", ModelKind::Embedding),
+            ("codestral-embed-2505", ModelKind::Embedding),
+            ("mistral-ocr-latest", ModelKind::Classifier),
+            ("mistral-small-latest", ModelKind::Chat),
+            ("codestral-latest", ModelKind::Chat),
         ];
         for &(id, kind) in table {
             assert_eq!(kind_of(id), kind, "{id}");
@@ -393,11 +378,7 @@ mod tests {
         )
         .expect("fixture must parse as a list");
         let entry = normalize_model(&page.data[0]);
-        assert_eq!(
-            entry.kind,
-            crate::sheet_types::ModelKind::Speech,
-            "the name rule supplies the kind"
-        );
+        assert_eq!(entry.kind, ModelKind::Speech);
     }
 
     #[test]
@@ -405,7 +386,76 @@ mod tests {
         assert_eq!(PROVIDER.openai_base_url, Some("https://api.mistral.ai/v1"));
         assert_eq!(PROVIDER.env_vars.len(), 1);
         assert_eq!(PROVIDER.env_vars[0].name, KEY_ENV);
-        assert_eq!(PROVIDER.env_vars[0].role, crate::sheet_types::EnvRole::Key);
+        assert_eq!(PROVIDER.env_vars[0].role, EnvRole::Key);
         assert_eq!(PROVIDER.env_vars[0].default, None);
+    }
+
+    const FIXTURE: &str = include_str!("../../tests/fixtures/2026-09-14-mistral.json");
+
+    fn classified() -> BTreeMap<String, ModelEntry> {
+        let mut entries = crate::taxonomy::fixture::entries(FIXTURE);
+        apply_taxonomy(&mut entries);
+        entries
+            .into_iter()
+            .map(|entry| (entry.id.clone(), entry))
+            .collect()
+    }
+
+    #[test]
+    fn fixture_ids_classify_into_product_line_families() {
+        let by_id = classified();
+        let table: &[(&str, &str)] = &[
+            ("codestral-latest", "codestral"),
+            ("codestral-2508", "codestral"),
+            ("mistral-small-latest", "mistral-small"),
+            ("mistral-small-2603", "mistral-small"),
+            ("mistral-medium", "mistral-medium"),
+            ("mistral-medium-3.5", "mistral-medium"),
+            ("mistral-medium-3-5", "mistral-medium"),
+            ("mistral-code-latest", "mistral-code"),
+            ("mistral-code-fim-latest", "mistral-code"),
+            ("mistral-vibe-cli-fast", "mistral-vibe-cli"),
+            ("mistral-embed", "embed"),
+            ("codestral-embed", "embed"),
+            ("mistral-ocr-latest", "ocr"),
+            ("mistral-ocr-4-1", "ocr"),
+            ("mistral-moderation-2603", "moderation"),
+            ("voxtral-mini-2602", "voxtral"),
+            ("voxtral-small-latest", "voxtral"),
+            ("magistral-small-latest", "magistral"),
+            ("ministral-3b-2512", "ministral"),
+            ("labs-leanstral-1-5", "labs-leanstral"),
+            ("labs-leanstral-1-5-1", "labs-leanstral"),
+        ];
+        for &(id, family) in table {
+            assert_eq!(by_id[id].family, family, "{id}");
+        }
+    }
+
+    #[test]
+    fn year_month_snapshots_collapse_onto_present_aliases() {
+        let by_id = classified();
+        let table: &[(&str, &str, &str)] = &[
+            ("mistral-medium-2604", "mistral-medium", "2604"),
+            ("mistral-embed-2312", "mistral-embed", "2312"),
+            ("codestral-embed-2505", "codestral-embed", "2505"),
+        ];
+        for &(id, base, suffix) in table {
+            let entry = &by_id[id];
+            assert_eq!(entry.variant_of.as_deref(), Some(base), "{id}");
+            assert_eq!(entry.variant.as_deref(), Some(suffix), "{id}");
+            assert_eq!(entry.family, by_id[base].family);
+        }
+    }
+
+    #[test]
+    fn year_month_snapshots_without_a_canonical_stay_canonical() {
+        let by_id = classified();
+        for id in ["codestral-2508", "ministral-3b-2512", "voxtral-mini-2602"] {
+            assert!(by_id[id].variant_of.is_none(), "{id}");
+        }
+        for entry in by_id.values() {
+            assert!(!entry.family.is_empty(), "{} has an empty family", entry.id);
+        }
     }
 }

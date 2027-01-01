@@ -20,7 +20,7 @@ Runvil fetches this file so provider menus, capability checks, token budgets, an
 
 ## Metadata collected
 
-Every model entry (`ModelEntry` in `crates/runvil-cloud-providers/src/sheet-types.rs`) distinguishes unknown metadata (`null`) from confirmed unsupported (`false`) across all modality and capability flags:
+Every model entry (`ModelEntry` in `crates/runvil-cloud-providers/src/sheet_types.rs`) distinguishes unknown metadata (`null`) from confirmed unsupported (`false`) across all modality and capability flags:
 
 - **Identity and taxonomy:** `id`, `display_name`, `description`, `family`, `variant_of`, `variant`, `aliases`, `languages`, `kind` (`chat`, `embedding`, `classifier`, `speech`, `transcription`, `image`, `video`), `released_at`
 - **Token limits:** `context_window`, `max_output`

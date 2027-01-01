@@ -29,7 +29,7 @@
             }
           ],
           "default": null,
-          "description": "The sunset date, when known. Absent reads as `None`, so the field is\nnot required; the writer still emits the key."
+          "description": "The sunset date, when known."
         },
         "replacement": {
           "description": "The successor model id, when named.",

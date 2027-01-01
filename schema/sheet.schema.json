@@ -29,7 +29,7 @@
             }
           ],
           "default": null,
-          "description": "The sunset date, when known. Absent reads as `None`, so the field is\nnot required; the writer still emits the key."
+          "description": "The sunset date, when known."
         },
         "replacement": {
           "description": "The successor model id, when named.",
@@ -602,7 +602,7 @@
             }
           ],
           "default": null,
-          "description": "Optional: not every provider reports it. Absent reads as `None`, so\nthe field is not required; the writer still emits the key."
+          "description": "Optional: not every provider reports it."
         },
         "structured_outputs": {
           "description": "Honors response schemas, when known.",
@@ -766,7 +766,7 @@
       "type": "object"
     },
     "ProviderSlice": {
-      "description": "One provider's slice of the sheet. Self-describing: the descriptor's\npublic fields are copied in at build time so consumers can render a\nprovider dropdown from the sheet alone. Future additive fields are\nmarked `#[serde(default)]`; the schema version bump is reserved for\nremovals and renames.",
+      "description": "One provider's slice of the sheet. Self-describing: the descriptor's\npublic fields are copied in at build time so consumers can render a\nprovider dropdown from the sheet alone.",
       "properties": {
         "display_name": {
           "description": "UI-facing name, e.g. \"Anthropic\".",
@@ -952,7 +952,7 @@
       ]
     }
   },
-  "description": "The sheet envelope: one atomic snapshot of every provider's models.\nFuture additive fields are marked `#[serde(default)]` so a lagging\nreader survives them; `schema_version` bumps only on removals and\nrenames.",
+  "description": "The sheet envelope: one atomic snapshot of every provider's models.",
   "properties": {
     "generated_at": {
       "description": "RFC 3339; always this run's time.",

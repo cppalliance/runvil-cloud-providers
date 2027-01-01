@@ -29,8 +29,5 @@ thiserror.workspace = true
 time = { workspace = true, features = ["parsing", "serde-human-readable"] }
 tokio.workspace = true
 
-[build-dependencies]
-build-ceiling.workspace = true
-
 [lints]
 workspace = true

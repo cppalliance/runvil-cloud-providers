@@ -8,14 +8,12 @@
 
 use crate::providers::openai_shape::base_entry;
 use crate::sheet_types::{EnvRole, ModelEntry, ModelKind, Thinking, Tier};
+use crate::taxonomy::{SnapshotStyle, collapse_variants, strip_snapshot};
 use serde::Deserialize;
 use time::format_description::well_known::Rfc3339;
 use time::{Date, OffsetDateTime};
 
 use crate::{EnvVarSpec, FetchError, Provider};
-
-#[path = "anthropic-taxonomy.rs"]
-pub(crate) mod taxonomy;
 
 /// Environment variable the API key arrives under; matches the GitHub
 /// secret name.
@@ -75,7 +73,7 @@ pub(crate) async fn fetch(
         };
         cursor = Some(next);
     }
-    taxonomy::apply(&mut entries);
+    apply_taxonomy(&mut entries);
     Ok(entries)
 }
 
@@ -226,8 +224,26 @@ fn parse_release_date(created_at: &str) -> Option<Date> {
     (date != OffsetDateTime::UNIX_EPOCH.date()).then_some(date)
 }
 
+/// The entry's family: the model line - `opus`, `sonnet`, `haiku`,
+/// `fable` - taken as the segment after the `claude-` prefix. An id
+/// without the prefix contributes its own first segment.
+fn family_of(id: &str) -> String {
+    let rest = id.strip_prefix("claude-").unwrap_or(id);
+    rest.split('-').next().unwrap_or(rest).to_owned()
+}
+
+/// Sets every entry's family, then collapses `-YYYYMMDD` snapshots onto
+/// their canonical entries.
+pub(crate) fn apply_taxonomy(entries: &mut [ModelEntry]) {
+    for entry in entries.iter_mut() {
+        entry.family = family_of(&entry.id);
+    }
+    collapse_variants(entries, |id| strip_snapshot(id, SnapshotStyle::CompactDate));
+}
+
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
     use time::Month;
 
     use super::*;
@@ -452,6 +468,68 @@ mod tests {
             next_cursor(&page),
             None,
             "has_more without a cursor must not loop forever"
+        );
+    }
+
+    /// Trimmed 2026-09-14 sheet excerpt: the real Anthropic ids.
+    const FIXTURE: &str = include_str!("../../tests/fixtures/2026-09-14-anthropic.json");
+
+    fn classified() -> BTreeMap<String, ModelEntry> {
+        let mut entries = crate::taxonomy::fixture::entries(FIXTURE);
+        apply_taxonomy(&mut entries);
+        entries
+            .into_iter()
+            .map(|entry| (entry.id.clone(), entry))
+            .collect()
+    }
+
+    #[test]
+    fn fixture_ids_classify_into_line_families() {
+        let by_id = classified();
+        let table: &[(&str, &str)] = &[
+            ("claude-fable-5-1", "fable"),
+            ("claude-opus-5", "opus"),
+            ("claude-sonnet-5", "sonnet"),
+            ("claude-fable-5", "fable"),
+            ("claude-opus-4-8", "opus"),
+            ("claude-opus-4-7", "opus"),
+            ("claude-sonnet-4-6", "sonnet"),
+            ("claude-opus-4-6", "opus"),
+            ("claude-opus-4-5-20251101", "opus"),
+            ("claude-haiku-4-5-20251001", "haiku"),
+            ("claude-sonnet-4-5-20250929", "sonnet"),
+        ];
+        for &(id, family) in table {
+            assert_eq!(by_id[id].family, family, "{id}");
+        }
+    }
+
+    #[test]
+    fn dated_snapshots_without_a_canonical_stay_canonical() {
+        let by_id = classified();
+        for entry in by_id.values() {
+            assert!(
+                entry.variant_of.is_none(),
+                "{} must stay canonical: its base id is not in the list",
+                entry.id
+            );
+            assert!(entry.variant.is_none());
+        }
+    }
+
+    #[test]
+    fn a_dated_snapshot_collapses_onto_its_canonical_when_present() {
+        let mut entries = vec![
+            crate::taxonomy::fixture::entry("claude-opus-4-5"),
+            crate::taxonomy::fixture::entry("claude-opus-4-5-20251101"),
+        ];
+        apply_taxonomy(&mut entries);
+        let variant = &entries[1];
+        assert_eq!(variant.variant_of.as_deref(), Some("claude-opus-4-5"));
+        assert_eq!(variant.variant.as_deref(), Some("20251101"));
+        assert_eq!(
+            variant.family, "opus",
+            "the variant inherits the canonical's family"
         );
     }
 }
