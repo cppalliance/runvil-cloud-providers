@@ -1,0 +1,69 @@
+{
+  "kimi-k2.6": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.kimi.ai/docs/api/chat"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 262144,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "controls": {
+      "default_thinking": true,
+      "temperature": "unsupported"
+    }
+  },
+  "kimi-k2.7-code": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.kimi.ai/docs/api/chat"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 262144,
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "controls": { "temperature": "unsupported" }
+  },
+  "kimi-k2.7-code-highspeed": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.kimi.ai/docs/api/chat"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 262144,
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "controls": { "temperature": "unsupported" }
+  },
+  "kimi-k3": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.kimi.ai/docs/api/chat"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1048576,
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "high", "max"],
+    "default_effort": "max",
+    "controls": { "temperature": "unsupported" }
+  },
+  "kimi-k3.1-pro": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.kimi.ai/docs/api/chat"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1048576,
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "high", "max"],
+    "default_effort": "max",
+    "controls": { "temperature": "unsupported" }
+  }
+}

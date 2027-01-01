@@ -1,0 +1,305 @@
+{
+  "gemini-2.5-flash": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/thinking"],
+      "note": "Migrated from verified runvil-core profiles; dynamic budget -1 and 0 off."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "switchable",
+    "controls": {
+      "context_kind": "independent",
+      "default_thinking": true,
+      "budget_range": [1, 24576],
+      "temperature": "supported",
+      "tools": "supported"
+    }
+  },
+  "gemini-2.5-flash-lite": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/thinking"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "switchable",
+    "controls": {
+      "context_kind": "independent",
+      "default_thinking": false,
+      "budget_range": [512, 24576],
+      "temperature": "supported",
+      "tools": "supported"
+    }
+  },
+  "gemini-2.5-pro": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/thinking"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "always",
+    "controls": {
+      "context_kind": "independent",
+      "budget_range": [128, 32768],
+      "temperature": "supported",
+      "tools": "supported"
+    }
+  },
+  "gemini-3-flash-preview": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/gemini-3"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": false },
+    "thinking_mode": "always",
+    "effort_levels": ["minimal", "low", "medium", "high"],
+    "default_effort": "high",
+    "controls": {
+      "context_kind": "independent",
+      "temperature": "supported",
+      "tools": "supported"
+    }
+  },
+  "gemini-3-pro-preview": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/gemini-3"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": false },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "high"],
+    "default_effort": "high",
+    "controls": {
+      "context_kind": "independent",
+      "temperature": "supported",
+      "tools": "supported"
+    }
+  },
+  "gemini-3.1-flash-lite": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/gemini-3"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": false },
+    "thinking_mode": "always",
+    "effort_levels": ["minimal", "low", "medium", "high"],
+    "default_effort": "minimal",
+    "controls": {
+      "context_kind": "independent",
+      "temperature": "supported",
+      "tools": "supported"
+    }
+  },
+  "gemini-3.1-pro-preview": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/gemini-3"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": false },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high"],
+    "default_effort": "high",
+    "controls": {
+      "context_kind": "independent",
+      "temperature": "supported",
+      "tools": "supported"
+    }
+  },
+  "gemini-3.5-flash": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.5"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": false },
+    "thinking_mode": "always",
+    "effort_levels": ["minimal", "low", "medium", "high"],
+    "default_effort": "medium",
+    "controls": {
+      "context_kind": "independent",
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "gemini-3.5-flash-lite": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.5"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": false },
+    "thinking_mode": "always",
+    "effort_levels": ["minimal", "low", "medium", "high"],
+    "default_effort": "minimal",
+    "controls": {
+      "context_kind": "independent",
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "gemini-3.6-flash": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.5"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": false },
+    "thinking_mode": "always",
+    "effort_levels": ["minimal", "low", "medium", "high"],
+    "default_effort": "medium",
+    "controls": {
+      "context_kind": "independent",
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "gemini-3.8-flash": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/thinking"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": false },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high"],
+    "default_effort": "medium",
+    "controls": {
+      "context_kind": "independent",
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "gemini-4-argon": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/thinking"],
+      "note": "Migrated from verified runvil-core profiles; streaming output limit is 65536."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": false },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high"],
+    "default_effort": "medium",
+    "controls": {
+      "context_kind": "shared",
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "gemini-4-carbon": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/thinking"],
+      "note": "Migrated from verified runvil-core profiles; streaming output limit is 65536."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": false },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high"],
+    "default_effort": "medium",
+    "controls": {
+      "context_kind": "shared",
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "gemini-4-hydrogen": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/thinking"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": false },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "high",
+    "controls": {
+      "context_kind": "shared",
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "gemini-4-neon": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/thinking"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": false },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "high",
+    "controls": {
+      "context_kind": "shared",
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "gemini-helium": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://ai.google.dev/gemini-api/docs/thinking"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 65536,
+    "thinking": { "supported": true, "adaptive": false },
+    "thinking_mode": "always",
+    "effort_levels": ["minimal", "low", "medium", "high", "xhigh"],
+    "default_effort": "high",
+    "controls": {
+      "context_kind": "shared",
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  }
+}

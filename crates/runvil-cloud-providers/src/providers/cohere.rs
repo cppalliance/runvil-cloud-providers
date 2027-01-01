@@ -123,12 +123,17 @@ fn model_kind(endpoints: &[String]) -> ModelKind {
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.name, None);
     let endpoints = model.endpoints.as_deref().unwrap_or_default();
-    let features = model.features.as_deref().unwrap_or_default();
     entry.kind = model_kind(endpoints);
     entry.context_window = model.context_length.map(|length| length.round() as u32);
-    // The known feature flags; the rest of the free-form list is ignored.
-    entry.tool_calling = features.iter().any(|f| f == "tools");
-    entry.images = features.iter().any(|f| f == "vision");
+    if let Some(features) = model.features.as_deref() {
+        entry.tool_calling = Some(features.iter().any(|f| f == "tools"));
+        entry.images = Some(features.iter().any(|f| f == "vision"));
+        entry.structured_outputs = Some(
+            features
+                .iter()
+                .any(|f| f == "json_mode" || f == "json_object_mode"),
+        );
+    }
     if model.is_deprecated.unwrap_or(false) {
         entry.deprecation = Some(Deprecation {
             status: "deprecated".to_owned(),
@@ -239,11 +244,21 @@ mod tests {
             Some(256_000),
             "context_length (a wire double) maps to context_window"
         );
-        assert!(
+        assert_eq!(
             entry.tool_calling,
+            Some(true),
             "the `tools` feature flag maps to tool_calling"
         );
-        assert!(entry.images, "the `vision` feature flag maps to images");
+        assert_eq!(
+            entry.images,
+            Some(true),
+            "the `vision` feature flag maps to images"
+        );
+        assert_eq!(
+            entry.structured_outputs,
+            Some(true),
+            "json_mode / json_object_mode map to structured_outputs"
+        );
         assert_eq!(entry.max_output, None, "the endpoint reports no max output");
         assert_eq!(
             entry.released_at, None,
@@ -271,7 +286,9 @@ mod tests {
             ModelKind::Chat,
             "a chat endpoint dominates the other endpoint values"
         );
-        assert!(!entries[0].tool_calling && !entries[0].images);
+        assert_eq!(entries[0].tool_calling, Some(false));
+        assert_eq!(entries[0].images, Some(false));
+        assert_eq!(entries[0].structured_outputs, Some(false));
         assert_eq!(entries[0].context_window, Some(512));
     }
 

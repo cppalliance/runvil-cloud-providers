@@ -75,6 +75,7 @@ struct ListResponse {
 struct WireModel {
     id: String,
     name: Option<String>,
+    description: Option<String>,
 }
 
 /// Normalizes one wire model: every platform model is image generation,
@@ -84,6 +85,12 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
     if let Some(name) = &model.name {
         entry.display_name.clone_from(name);
     }
+    entry.description = model
+        .description
+        .as_deref()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(str::to_owned);
     entry.kind = ModelKind::Image;
     entry
 }

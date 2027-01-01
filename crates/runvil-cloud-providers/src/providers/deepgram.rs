@@ -101,7 +101,7 @@ fn normalize_list(response: &ListResponse) -> Vec<ModelEntry> {
         let mut entry = base_entry(&model.canonical_name, None);
         entry.display_name.clone_from(&model.name);
         entry.kind = ModelKind::Transcription;
-        entry.batch = model.batch.unwrap_or(false);
+        entry.batch = model.batch;
         absorb(&mut entries, &mut index, entry, &model.languages);
     }
     for model in &response.tts {
@@ -219,8 +219,15 @@ mod tests {
     #[test]
     fn stt_batch_flag_maps_to_batch_capability() {
         let entries = entries(LIST);
-        assert!(entries[0].batch, "the wire batch flag maps to batch");
-        assert!(!entries[1].batch, "TTS entries report no batch capability");
+        assert_eq!(
+            entries[0].batch,
+            Some(true),
+            "the wire batch flag maps to batch"
+        );
+        assert_eq!(
+            entries[1].batch, None,
+            "TTS entries report no batch capability"
+        );
     }
 
     #[test]
@@ -303,7 +310,11 @@ mod tests {
         );
         assert_eq!(entries[0].kind, ModelKind::Transcription);
         assert_eq!(entries[2].kind, ModelKind::Speech);
-        assert!(entries[0].batch, "the first row's flags survive grouping");
+        assert_eq!(
+            entries[0].batch,
+            Some(true),
+            "the first row's flags survive grouping"
+        );
     }
 
     #[test]

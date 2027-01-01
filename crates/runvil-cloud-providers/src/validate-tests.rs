@@ -6,7 +6,7 @@ use super::{check_json, report};
 /// The smallest document the schema accepts: the three required envelope
 /// keys and one provider slice with no models.
 const MINIMAL: &str = r#"{
-  "schema_version": 1,
+  "schema_version": 2,
   "generated_at": "2026-10-31T00:00:00Z",
   "providers": {
     "anthropic": {
@@ -33,7 +33,7 @@ fn the_embedded_schema_compiles_and_accepts_a_minimal_sheet() {
 
 #[test]
 fn a_wrong_schema_version_is_reported_at_its_pointer() {
-    let corrupted = MINIMAL.replace("\"schema_version\": 1", "\"schema_version\": 2");
+    let corrupted = MINIMAL.replace("\"schema_version\": 2", "\"schema_version\": 99");
     let violations = check_json(&corrupted).expect("the embedded schema must compile");
     let pointers: Vec<&str> = violations.iter().map(|v| v.pointer.as_str()).collect();
     assert!(
@@ -114,7 +114,7 @@ fn a_non_json_document_is_not_a_schema_verdict() {
 
 #[test]
 fn the_report_renders_one_line_per_violation() {
-    let corrupted = MINIMAL.replace("\"schema_version\": 1", "\"schema_version\": 2");
+    let corrupted = MINIMAL.replace("\"schema_version\": 2", "\"schema_version\": 99");
     let violations = check_json(&corrupted).expect("the embedded schema must compile");
     let text = report(&violations);
     assert_eq!(

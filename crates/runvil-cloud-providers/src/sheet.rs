@@ -103,7 +103,7 @@ async fn build_sheet_with(
     // the emitted sheet stays byte-deterministic regardless of which fetch
     // finishes first.
     while let Some((provider, prior, outcome)) = fetches.next().await {
-        let slice = match outcome {
+        let mut slice = match outcome {
             Ok(models) => ProviderSlice {
                 display_name: provider.display_name.to_owned(),
                 tier: provider.tier,
@@ -127,6 +127,7 @@ async fn build_sheet_with(
                 stale_or_unavailable(&provider, prior)
             }
         };
+        crate::overrides::apply(provider.name, &mut slice.models);
         slices.insert(provider.name.to_owned(), slice);
     }
     Sheet {

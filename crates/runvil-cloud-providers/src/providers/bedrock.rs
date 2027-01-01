@@ -183,11 +183,16 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
     if let Some(name) = &model.model_name {
         entry.display_name.clone_from(name);
     }
-    let inputs = model.input_modalities.as_deref().unwrap_or_default();
-    let outputs = model.output_modalities.as_deref().unwrap_or_default();
-    entry.kind = model_kind(outputs);
-    entry.images = inputs.iter().any(|modality| modality == "IMAGE");
-    entry.video_input = inputs.iter().any(|modality| modality == "VIDEO");
+    if let Some(inputs) = model.input_modalities.as_deref() {
+        entry.images = Some(inputs.iter().any(|modality| modality == "IMAGE"));
+        entry.pdf_input = Some(inputs.iter().any(|modality| modality == "DOCUMENT"));
+        entry.video_input = Some(inputs.iter().any(|modality| modality == "VIDEO"));
+        entry.audio_input = Some(inputs.iter().any(|modality| modality == "AUDIO"));
+    }
+    if let Some(outputs) = model.output_modalities.as_deref() {
+        entry.kind = model_kind(outputs);
+        entry.output_modalities = outputs.iter().map(|m| m.to_ascii_lowercase()).collect();
+    }
     if let Some(lifecycle) = &model.model_lifecycle
         && lifecycle.status != "ACTIVE"
     {
@@ -201,12 +206,17 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
 }
 
 /// The workload from the output modality: `EMBEDDING` is an embedding
-/// model, `IMAGE` an image model; everything else is chat.
+/// model, `IMAGE` an image model, `VIDEO` a video model, `SPEECH` a
+/// speech model; everything else is chat.
 fn model_kind(output_modalities: &[String]) -> ModelKind {
     if output_modalities.iter().any(|m| m == "EMBEDDING") {
         ModelKind::Embedding
     } else if output_modalities.iter().any(|m| m == "IMAGE") {
         ModelKind::Image
+    } else if output_modalities.iter().any(|m| m == "VIDEO") {
+        ModelKind::Video
+    } else if output_modalities.iter().any(|m| m == "SPEECH") {
+        ModelKind::Speech
     } else {
         ModelKind::Chat
     }
@@ -294,11 +304,10 @@ mod tests {
             "modelName is the display name"
         );
         assert_eq!(entry.kind, ModelKind::Chat);
-        assert!(entry.images, "IMAGE in inputModalities maps to images");
-        assert!(
-            entry.video_input,
-            "VIDEO in inputModalities maps to video_input"
-        );
+        assert_eq!(entry.images, Some(true));
+        assert_eq!(entry.video_input, Some(true));
+        assert_eq!(entry.audio_input, Some(false));
+        assert_eq!(entry.output_modalities, ["text"]);
         assert_eq!(entry.context_window, None, "the endpoint reports no limits");
         assert_eq!(entry.max_output, None);
         assert_eq!(entry.released_at, None, "the endpoint reports no date");
@@ -313,7 +322,8 @@ mod tests {
     fn embedding_output_maps_to_embedding_kind() {
         let entry = &entries()[1];
         assert_eq!(entry.kind, ModelKind::Embedding);
-        assert!(!entry.images && !entry.video_input);
+        assert_eq!(entry.images, Some(false));
+        assert_eq!(entry.video_input, Some(false));
     }
 
     #[test]

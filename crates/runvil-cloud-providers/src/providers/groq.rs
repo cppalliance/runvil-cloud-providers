@@ -144,7 +144,9 @@ mod tests {
         assert_eq!(entry.kind, ModelKind::Chat);
         assert_eq!(entry.context_window, None, "IDs-only providers omit limits");
         assert_eq!(entry.max_output, None);
-        assert!(!entry.images && !entry.tool_calling && !entry.thinking.supported);
+        assert_eq!(entry.images, None);
+        assert_eq!(entry.tool_calling, None);
+        assert_eq!(entry.thinking.supported, None);
         assert!(entry.pricing.is_none());
     }
 

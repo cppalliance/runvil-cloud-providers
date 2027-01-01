@@ -8,8 +8,12 @@
 //! `cppalliance/runvil-cloud-providers` publishes it, and Runvil clients
 //! download the published sheet.
 
+pub mod gaps;
+pub mod overrides;
 pub mod providers;
 mod sheet;
+#[path = "sheet-controls.rs"]
+mod sheet_controls;
 #[path = "sheet-types.rs"]
 mod sheet_types;
 mod taxonomy;
@@ -20,8 +24,9 @@ pub use sheet::{build_sheet, fetch_sheet};
 // the sheet. The module itself stays private; these names are the crate's
 // public vocabulary.
 pub use sheet_types::{
-    ACCEPTED_SHEET_SCHEMA_VERSION, Deprecation, EnvRole, EnvVar, ModelEntry, ModelKind, Pricing,
-    ProviderSlice, Sheet, SliceStatus, Thinking, Tier,
+    ACCEPTED_SHEET_SCHEMA_VERSION, ContextWindowLayout, Deprecation, DialectOverride, EnvRole,
+    EnvVar, ModelControlSupport, ModelControls, ModelEntry, ModelKind, Pricing, ProviderSlice,
+    Sheet, SliceStatus, Thinking, ThinkingActivation, ThinkingSupport, Tier,
 };
 
 /// The const-friendly twin of the schema's `EnvVar`: the schema type

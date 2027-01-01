@@ -135,6 +135,7 @@ struct WireModel {
     /// The catalog slug; the id an operator deploys under.
     name: String,
     display_name: Option<String>,
+    summary: Option<String>,
     publisher: Option<String>,
     created_time: Option<String>,
     inference_tasks: Option<Vec<String>>,
@@ -178,26 +179,35 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
     if let Some(display_name) = &model.display_name {
         entry.display_name.clone_from(display_name);
     }
+    entry.description = model
+        .summary
+        .as_deref()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(str::to_owned);
     entry.released_at = model.created_time.as_deref().and_then(parse_wire_date);
     let limits = model.model_limits.as_ref();
     let text_limits = limits.and_then(|limits| limits.text_limits.as_ref());
-    let inputs = limits
-        .and_then(|limits| limits.supported_input_modalities.as_deref())
-        .unwrap_or_default();
     let outputs = limits
         .and_then(|limits| limits.supported_output_modalities.as_deref())
         .unwrap_or_default();
     let tasks = model.inference_tasks.as_deref().unwrap_or_default();
-    let capabilities = model.model_capabilities.as_deref().unwrap_or_default();
     entry.kind = taxonomy::model_kind(tasks, outputs);
     entry.context_window = text_limits.and_then(|limits| limits.input_context_window);
     entry.max_output = text_limits.and_then(|limits| limits.max_output_tokens);
-    entry.images = inputs.iter().any(|modality| modality == "image");
-    entry.pdf_input = inputs.iter().any(|modality| modality == "pdf");
-    entry.video_input = inputs.iter().any(|modality| modality == "video");
-    entry.audio_input = inputs.iter().any(|modality| modality == "audio");
-    entry.tool_calling = capabilities.iter().any(|label| label == "tool-calling");
-    entry.thinking.supported = capabilities.iter().any(|label| label == "reasoning");
+    if let Some(inputs) = limits.and_then(|l| l.supported_input_modalities.as_deref()) {
+        entry.images = Some(inputs.iter().any(|modality| modality == "image"));
+        entry.pdf_input = Some(inputs.iter().any(|modality| modality == "pdf"));
+        entry.video_input = Some(inputs.iter().any(|modality| modality == "video"));
+        entry.audio_input = Some(inputs.iter().any(|modality| modality == "audio"));
+    }
+    if let Some(out) = limits.and_then(|l| l.supported_output_modalities.as_deref()) {
+        entry.output_modalities = out.to_vec();
+    }
+    if let Some(capabilities) = model.model_capabilities.as_deref() {
+        entry.tool_calling = Some(capabilities.iter().any(|label| label == "tool-calling"));
+        entry.thinking.supported = Some(capabilities.iter().any(|label| label == "reasoning"));
+    }
     entry.languages = limits
         .and_then(|limits| limits.supported_languages.clone())
         .unwrap_or_default();
@@ -289,15 +299,15 @@ mod tests {
         );
         assert_eq!(entry.context_window, Some(1_000_000));
         assert_eq!(entry.max_output, Some(128_000));
-        assert!(entry.images, "an image input modality maps to images");
-        assert!(!entry.pdf_input && !entry.video_input && !entry.audio_input);
-        assert!(entry.tool_calling, "tool-calling maps to tool_calling");
-        assert!(entry.thinking.supported, "reasoning maps to thinking");
-        assert!(
-            !entry.thinking.enabled,
-            "the catalog reports no budget mode"
-        );
-        assert!(!entry.thinking.adaptive);
+        assert_eq!(entry.images, Some(true));
+        assert_eq!(entry.pdf_input, Some(false));
+        assert_eq!(entry.video_input, Some(false));
+        assert_eq!(entry.audio_input, Some(false));
+        assert_eq!(entry.output_modalities, ["text"]);
+        assert_eq!(entry.tool_calling, Some(true));
+        assert_eq!(entry.thinking.supported, Some(true));
+        assert_eq!(entry.thinking.enabled, None);
+        assert_eq!(entry.thinking.adaptive, None);
         assert_eq!(entry.languages, ["en", "fr", "ja"]);
         assert_eq!(entry.family, "anthropic", "the publisher is the family");
         assert!(entry.pricing.is_none(), "the catalog reports no pricing");
@@ -328,7 +338,7 @@ mod tests {
     fn image_card_maps_its_kind_and_ignores_a_blank_retirement_date() {
         let entry = &entries()[2];
         assert_eq!(entry.kind, ModelKind::Image);
-        assert!(entry.images);
+        assert_eq!(entry.images, Some(true));
         assert_eq!(
             entry.context_window, None,
             "an image card reports no limits"

@@ -1,0 +1,62 @@
+{
+  "MiniMax-M3": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": [
+        "https://platform.minimax.io/docs/guides/text-models-matrix",
+        "https://platform.minimax.io/docs/api-reference/text-openai-api"
+      ],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "switchable",
+    "controls": {
+      "default_thinking": true,
+      "temperature": "unsupported"
+    }
+  },
+  "MiniMax-M3.1-Flash": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.minimax.io/docs/guides/text-models-matrix"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "max",
+    "controls": { "temperature": "unsupported" }
+  },
+  "MiniMax-M4": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.minimax.io/docs/guides/text-models-matrix"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "max",
+    "controls": { "temperature": "unsupported" }
+  },
+  "MiniMax-M4-Highspeed": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.minimax.io/docs/guides/text-models-matrix"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "max",
+    "controls": { "temperature": "unsupported" }
+  }
+}

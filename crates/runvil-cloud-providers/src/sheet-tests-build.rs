@@ -34,7 +34,7 @@ fn provider(name: &'static str, display_name: &'static str, tier: Tier) -> Provi
 
 fn prior_sheet(name: &str, slice: ProviderSlice) -> Sheet {
     Sheet {
-        schema_version: 1,
+        schema_version: ACCEPTED_SHEET_SCHEMA_VERSION,
         generated_at: pinned("2026-09-01T00:00:00Z"),
         providers: BTreeMap::from([(name.to_owned(), slice)]),
     }
@@ -67,7 +67,7 @@ async fn fresh_fetch_writes_ok_slice() {
     let before = OffsetDateTime::now_utc();
     let sheet = build_sheet_with(&registry, None, &keys, &fetch, &client).await;
     let after = OffsetDateTime::now_utc();
-    assert_eq!(sheet.schema_version, 1);
+    assert_eq!(sheet.schema_version, ACCEPTED_SHEET_SCHEMA_VERSION);
     assert!(
         before <= sheet.generated_at && sheet.generated_at <= after,
         "generated_at must be this run's time"

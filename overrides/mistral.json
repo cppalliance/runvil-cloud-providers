@@ -1,0 +1,41 @@
+{
+  "mistral-large-4-0": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://docs.mistral.ai/inference/conversations/reasoning"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high"]
+  },
+  "mistral-medium-3-5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://docs.mistral.ai/inference/conversations/reasoning"],
+      "note": "Migrated from verified runvil-core profiles; none still thinks minimally."
+    },
+    "context_window": 262144,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "effort_levels": ["high"],
+    "controls": { "tools": "supported" }
+  },
+  "mistral-small-2603": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://docs.mistral.ai/inference/conversations/reasoning"],
+      "note": "Migrated from verified runvil-core profiles; none still thinks minimally."
+    },
+    "context_window": 262144,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "effort_levels": ["high"],
+    "controls": { "tools": "supported" }
+  }
+}

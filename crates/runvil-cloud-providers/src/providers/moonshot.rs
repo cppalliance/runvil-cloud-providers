@@ -70,9 +70,9 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.id, model.created);
     entry.kind = kind_of(&model.id);
     entry.context_window = model.context_length;
-    entry.images = model.supports_image_input.unwrap_or(false);
-    entry.video_input = model.supports_video_input.unwrap_or(false);
-    entry.thinking.supported = model.supports_reasoning.unwrap_or(false);
+    entry.images = model.supports_image_input;
+    entry.video_input = model.supports_video_input;
+    entry.thinking.supported = model.supports_reasoning;
     entry
 }
 
@@ -175,19 +175,11 @@ mod tests {
             Some(262_144),
             "context_length maps to context_window"
         );
-        assert!(entry.images, "supports_image_input maps to images");
-        assert!(
-            entry.video_input,
-            "supports_video_input maps to video_input"
-        );
-        assert!(
-            entry.thinking.supported,
-            "supports_reasoning maps to thinking.supported"
-        );
-        assert!(
-            !entry.thinking.enabled && !entry.thinking.adaptive,
-            "the reasoning flag says nothing about budget modes"
-        );
+        assert_eq!(entry.images, Some(true));
+        assert_eq!(entry.video_input, Some(true));
+        assert_eq!(entry.thinking.supported, Some(true));
+        assert_eq!(entry.thinking.enabled, None);
+        assert_eq!(entry.thinking.adaptive, None);
     }
 
     #[test]
@@ -196,12 +188,13 @@ mod tests {
         let entry = &entries[1];
         assert_eq!(entry.id, "kimi-k2-instruct");
         assert_eq!(entry.context_window, Some(131_072));
-        assert!(!entry.images && !entry.video_input);
-        assert!(!entry.thinking.supported);
+        assert_eq!(entry.images, Some(false));
+        assert_eq!(entry.video_input, Some(false));
+        assert_eq!(entry.thinking.supported, Some(false));
     }
 
     #[test]
-    fn absent_flags_are_conservative() {
+    fn absent_flags_stay_unknown() {
         let entries = entries(
             r#"{
               "object": "list",
@@ -217,7 +210,9 @@ mod tests {
         );
         let entry = &entries[0];
         assert_eq!(entry.context_window, None);
-        assert!(!entry.images && !entry.video_input && !entry.thinking.supported);
+        assert_eq!(entry.images, None);
+        assert_eq!(entry.video_input, None);
+        assert_eq!(entry.thinking.supported, None);
     }
 
     /// Trimmed 2026-09-14 sheet excerpt: the real Moonshot ids.

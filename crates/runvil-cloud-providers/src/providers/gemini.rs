@@ -1,11 +1,13 @@
 //! Gemini provider: the public descriptor plus the private variance of
 //! `GET /v1beta/models` - `x-goog-api-key` header auth, `pageToken`
-//! pagination, and normalization of `inputTokenLimit`, `outputTokenLimit`,
+//! pagination, and normalization of `displayName`, `description`,
+//! `inputTokenLimit`, `outputTokenLimit`, `temperature`, `maxTemperature`,
 //! `supportedGenerationMethods`, and the `thinking` flag into
 //! `ModelEntry`.
 //!
 //! Docs: <https://ai.google.dev/api/models>
 
+use crate::providers::openai_shape::base_entry;
 use crate::sheet_types::{EnvRole, ModelEntry, ModelKind, Thinking, Tier};
 use serde::Deserialize;
 
@@ -76,20 +78,21 @@ struct Page {
     next_page_token: Option<String>,
 }
 
-/// One model as the wire reports it. `displayName` and the token limits
-/// are optional in the wire schema; the generation-method list and the
-/// thinking flag default to empty and false.
+/// One model as the wire reports it. `displayName`, `description`, token
+/// limits, temperatures, and `thinking` are optional in the wire schema.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct WireModel {
     name: String,
     display_name: Option<String>,
+    description: Option<String>,
     input_token_limit: Option<u32>,
     output_token_limit: Option<u32>,
+    temperature: Option<f64>,
+    max_temperature: Option<f64>,
     #[serde(default)]
     supported_generation_methods: Vec<String>,
-    #[serde(default)]
-    thinking: bool,
+    thinking: Option<bool>,
 }
 
 /// The token for the next page. An absent or empty `nextPageToken` ends
@@ -163,50 +166,36 @@ pub(crate) fn apply_taxonomy(entries: &mut [ModelEntry]) {
 
 /// Normalizes one wire model into a sheet entry.
 fn normalize_model(model: &WireModel) -> ModelEntry {
+    let id = model_id(&model.name);
     let methods = &model.supported_generation_methods;
     let generates = methods.iter().any(|m| m == "generateContent");
-    ModelEntry {
-        id: model_id(&model.name).to_owned(),
-        display_name: model
-            .display_name
-            .clone()
-            .unwrap_or_else(|| model_id(&model.name).to_owned()),
-        family: String::new(),
-        variant_of: None,
-        variant: None,
-        languages: Vec::new(),
-        kind: model_kind(methods),
-        released_at: None,
-        context_window: model.input_token_limit,
-        max_output: model.output_token_limit,
-        // The list endpoint reports no modality, citation, code-execution,
-        // or structured-output flags.
-        images: false,
-        pdf_input: false,
-        video_input: false,
-        audio_input: false,
-        citations: false,
-        code_execution: false,
-        structured_outputs: false,
-        batch: methods.iter().any(|m| m == "batchGenerateContent"),
+    let mut entry = base_entry(id, None);
+    if let Some(display_name) = &model.display_name {
+        entry.display_name.clone_from(display_name);
+    }
+    entry.description = model
+        .description
+        .as_deref()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(str::to_owned);
+    entry.kind = model_kind(methods);
+    entry.context_window = model.input_token_limit;
+    entry.max_output = model.output_token_limit;
+    entry.default_temperature = model.temperature;
+    entry.max_temperature = model.max_temperature;
+    if !methods.is_empty() {
+        entry.batch = Some(methods.iter().any(|m| m == "batchGenerateContent"));
         // Curated: function calling is part of `generateContent`; the
         // endpoint reports no separate flag.
-        tool_calling: generates,
-        thinking: Thinking {
-            supported: model.thinking,
-            // The bare reasoning flag says nothing about budget modes
-            // (the contract's normalization principle; see moonshot.rs).
-            enabled: false,
-            // The endpoint does not report model-chosen thinking depth.
-            adaptive: false,
-        },
-        // The endpoint reports no effort levels, pricing, release date,
-        // or deprecation status.
-        effort_levels: Vec::new(),
-        default_effort: None,
-        pricing: None,
-        deprecation: None,
+        entry.tool_calling = Some(generates);
     }
+    entry.thinking = Thinking {
+        supported: model.thinking,
+        enabled: None,
+        adaptive: None,
+    };
+    entry
 }
 
 #[cfg(test)]
@@ -272,6 +261,10 @@ mod tests {
         let entry = only_model(PAGE_1);
         assert_eq!(entry.id, "gemini-2.5-pro", "the models/ prefix drops");
         assert_eq!(entry.display_name, "Gemini 2.5 Pro");
+        assert_eq!(
+            entry.description.as_deref(),
+            Some("Stable release of Gemini 2.5 Pro.")
+        );
         assert_eq!(entry.kind, ModelKind::Chat);
         assert_eq!(
             entry.context_window,
@@ -283,31 +276,35 @@ mod tests {
             Some(65_536),
             "outputTokenLimit maps to max_output"
         );
-        assert!(
+        assert_eq!(
+            entry.default_temperature.map(f64::to_bits),
+            Some(1.0f64.to_bits())
+        );
+        assert_eq!(
+            entry.max_temperature.map(f64::to_bits),
+            Some(2.0f64.to_bits())
+        );
+        assert_eq!(
             entry.batch,
+            Some(true),
             "batchGenerateContent maps to the batch capability"
         );
-        assert!(
+        assert_eq!(
             entry.tool_calling,
+            Some(true),
             "curated: function calling is part of generateContent"
         );
-        assert!(
-            entry.thinking.supported && !entry.thinking.enabled,
-            "the thinking flag maps to supported only; the bare flag says \
-             nothing about budget modes: {:?}",
-            entry.thinking
-        );
-        assert!(
-            !entry.thinking.adaptive,
-            "the endpoint does not report model-chosen thinking depth"
-        );
-        assert!(!entry.images && !entry.pdf_input);
-        assert!(!entry.video_input && !entry.audio_input);
-        assert!(!entry.citations && !entry.code_execution && !entry.structured_outputs);
-        assert_eq!(
-            entry.released_at, None,
-            "the endpoint reports no release date"
-        );
+        assert_eq!(entry.thinking.supported, Some(true));
+        assert_eq!(entry.thinking.enabled, None);
+        assert_eq!(entry.thinking.adaptive, None);
+        assert_eq!(entry.images, None);
+        assert_eq!(entry.pdf_input, None);
+        assert_eq!(entry.video_input, None);
+        assert_eq!(entry.audio_input, None);
+        assert_eq!(entry.citations, None);
+        assert_eq!(entry.code_execution, None);
+        assert_eq!(entry.structured_outputs, None);
+        assert_eq!(entry.released_at, None);
         assert!(entry.effort_levels.is_empty());
         assert_eq!(entry.default_effort, None);
         assert!(entry.pricing.is_none());
@@ -323,12 +320,9 @@ mod tests {
             ModelKind::Embedding,
             "embedContent without generateContent is an embedding model"
         );
-        assert!(!entry.tool_calling, "no generateContent, no tool calling");
-        assert!(!entry.batch, "no batchGenerateContent, no batch");
-        assert!(
-            !entry.thinking.supported && !entry.thinking.enabled,
-            "an absent thinking flag normalizes to false"
-        );
+        assert_eq!(entry.tool_calling, Some(false));
+        assert_eq!(entry.batch, Some(false));
+        assert_eq!(entry.thinking.supported, None);
         assert_eq!(entry.context_window, Some(2048));
         assert_eq!(entry.max_output, Some(1));
     }
@@ -350,10 +344,11 @@ mod tests {
             entry.display_name, "gemini-legacy",
             "a missing displayName falls back to the stripped id"
         );
+        assert_eq!(entry.description, None);
         assert_eq!(entry.context_window, None);
         assert_eq!(entry.max_output, None);
-        assert!(!entry.thinking.supported);
-        assert!(!entry.batch);
+        assert_eq!(entry.thinking.supported, None);
+        assert_eq!(entry.batch, Some(false));
         assert_eq!(entry.kind, ModelKind::Chat);
     }
 
@@ -422,9 +417,6 @@ mod tests {
     #[test]
     fn month_year_snapshots_without_a_canonical_stay_canonical() {
         let by_id = classified();
-        // The 2026-09-14 sheet lists `-MM-YYYY` preview snapshots but
-        // not their base ids, so nothing collapses and every id keeps a
-        // non-empty family.
         for entry in by_id.values() {
             assert!(
                 entry.variant_of.is_none(),

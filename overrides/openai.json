@@ -1,0 +1,384 @@
+{
+  "gpt-4.1-mini": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://developers.openai.com/api/docs/models"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1047576,
+    "max_output": 32768,
+    "tool_calling": true,
+    "thinking": { "supported": false, "enabled": false, "adaptive": false },
+    "thinking_mode": "never",
+    "controls": {
+      "temperature": "supported",
+      "tools": "supported"
+    }
+  },
+  "gpt-4.1-mini-2025-04-14": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://developers.openai.com/api/docs/models"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1047576,
+    "max_output": 32768,
+    "tool_calling": true,
+    "thinking": { "supported": false, "enabled": false, "adaptive": false },
+    "thinking_mode": "never",
+    "controls": {
+      "temperature": "supported",
+      "tools": "supported"
+    }
+  },
+  "gpt-5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://developers.openai.com/api/docs/models"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 400000,
+    "max_output": 128000,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "effort_levels": ["minimal", "low", "medium", "high"],
+    "default_effort": "medium",
+    "controls": {
+      "max_input": 272000,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "gpt-5-2025-08-07": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://developers.openai.com/api/docs/models"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 400000,
+    "max_output": 128000,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "effort_levels": ["minimal", "low", "medium", "high"],
+    "default_effort": "medium",
+    "controls": {
+      "max_input": 272000,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "gpt-5.1": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://developers.openai.com/api/docs/models"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 400000,
+    "max_output": 128000,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high"],
+    "default_effort": "medium",
+    "controls": {
+      "default_thinking": false,
+      "thinking_on": "default_effort",
+      "temperature": "without_thinking",
+      "tools": "supported"
+    }
+  },
+  "gpt-5.1-2025-11-13": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://developers.openai.com/api/docs/models"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 400000,
+    "max_output": 128000,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high"],
+    "default_effort": "medium",
+    "controls": {
+      "default_thinking": false,
+      "thinking_on": "default_effort",
+      "temperature": "without_thinking",
+      "tools": "supported"
+    }
+  },
+  "gpt-5.2": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://developers.openai.com/api/docs/models"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 400000,
+    "max_output": 128000,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "default_thinking": false,
+      "thinking_on": "default_effort",
+      "temperature": "without_thinking",
+      "tools": "supported"
+    }
+  },
+  "gpt-5.2-2025-12-11": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://developers.openai.com/api/docs/models"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 400000,
+    "max_output": 128000,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "default_thinking": false,
+      "thinking_on": "default_effort",
+      "temperature": "without_thinking",
+      "tools": "supported"
+    }
+  },
+  "gpt-5.4": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": [
+        "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.4",
+        "https://developers.openai.com/api/docs/guides/migrate-to-responses"
+      ],
+      "note": "Chat Completions restricts tools to without_thinking; OpenAI Responses supports tools with thinking."
+    },
+    "context_window": 1050000,
+    "max_output": 128000,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "default_thinking": false,
+      "thinking_on": "default_effort",
+      "temperature": "without_thinking",
+      "tools": "without_thinking"
+    },
+    "dialects": {
+      "openai-responses": {
+        "controls": { "tools": "supported" }
+      }
+    }
+  },
+  "gpt-5.4-2026-03-05": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": [
+        "https://developers.openai.com/api/docs/guides/latest-model/gpt-5.4",
+        "https://developers.openai.com/api/docs/guides/migrate-to-responses"
+      ],
+      "note": "Chat Completions restricts tools to without_thinking; OpenAI Responses supports tools with thinking."
+    },
+    "context_window": 1050000,
+    "max_output": 128000,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "default_thinking": false,
+      "thinking_on": "default_effort",
+      "temperature": "without_thinking",
+      "tools": "without_thinking"
+    },
+    "dialects": {
+      "openai-responses": {
+        "controls": { "tools": "supported" }
+      }
+    }
+  },
+  "gpt-5.4-mini": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": [
+        "https://developers.openai.com/api/docs/models/gpt-5.4-mini",
+        "https://developers.openai.com/api/docs/guides/migrate-to-responses"
+      ],
+      "note": "Chat Completions restricts tools to without_thinking; OpenAI Responses supports tools with thinking."
+    },
+    "context_window": 400000,
+    "max_output": 128000,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "max_input": 272000,
+      "default_thinking": false,
+      "thinking_on": "default_effort",
+      "temperature": "without_thinking",
+      "tools": "without_thinking"
+    },
+    "dialects": {
+      "openai-responses": {
+        "controls": { "tools": "supported" }
+      }
+    }
+  },
+  "gpt-5.4-mini-2026-03-17": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": [
+        "https://developers.openai.com/api/docs/models/gpt-5.4-mini",
+        "https://developers.openai.com/api/docs/guides/migrate-to-responses"
+      ],
+      "note": "Chat Completions restricts tools to without_thinking; OpenAI Responses supports tools with thinking."
+    },
+    "context_window": 400000,
+    "max_output": 128000,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "max_input": 272000,
+      "default_thinking": false,
+      "thinking_on": "default_effort",
+      "temperature": "without_thinking",
+      "tools": "without_thinking"
+    },
+    "dialects": {
+      "openai-responses": {
+        "controls": { "tools": "supported" }
+      }
+    }
+  },
+  "gpt-5.4-nano": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://developers.openai.com/api/docs/guides/migrate-to-responses"],
+      "note": "Chat Completions restricts tools to without_thinking; OpenAI Responses supports tools with thinking."
+    },
+    "context_window": 400000,
+    "max_output": 128000,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "max_input": 272000,
+      "default_thinking": false,
+      "thinking_on": "default_effort",
+      "temperature": "without_thinking",
+      "tools": "without_thinking"
+    },
+    "dialects": {
+      "openai-responses": {
+        "controls": { "tools": "supported" }
+      }
+    }
+  },
+  "gpt-5.4-nano-2026-03-17": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://developers.openai.com/api/docs/guides/migrate-to-responses"],
+      "note": "Chat Completions restricts tools to without_thinking; OpenAI Responses supports tools with thinking."
+    },
+    "context_window": 400000,
+    "max_output": 128000,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "max_input": 272000,
+      "default_thinking": false,
+      "thinking_on": "default_effort",
+      "temperature": "without_thinking",
+      "tools": "without_thinking"
+    },
+    "dialects": {
+      "openai-responses": {
+        "controls": { "tools": "supported" }
+      }
+    }
+  },
+  "gpt-5.5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://developers.openai.com/api/docs/guides/migrate-to-responses"],
+      "note": "Chat Completions restricts tools to without_thinking; OpenAI Responses supports tools with thinking."
+    },
+    "context_window": 1050000,
+    "max_output": 128000,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "default_thinking": true,
+      "thinking_on": "default_effort",
+      "temperature": "unsupported",
+      "tools": "without_thinking"
+    },
+    "dialects": {
+      "openai-responses": {
+        "controls": { "tools": "supported" }
+      }
+    }
+  },
+  "gpt-5.5-2026-04-23": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://developers.openai.com/api/docs/guides/migrate-to-responses"],
+      "note": "Chat Completions restricts tools to without_thinking; OpenAI Responses supports tools with thinking."
+    },
+    "context_window": 1050000,
+    "max_output": 128000,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "default_thinking": true,
+      "thinking_on": "default_effort",
+      "temperature": "unsupported",
+      "tools": "without_thinking"
+    },
+    "dialects": {
+      "openai-responses": {
+        "controls": { "tools": "supported" }
+      }
+    }
+  }
+}

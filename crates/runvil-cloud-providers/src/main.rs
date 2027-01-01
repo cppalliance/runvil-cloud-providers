@@ -27,13 +27,19 @@ const DEFAULT_OUTPUT_NAME: &str = "cloud-provider-models.json";
 /// The flag that checks an existing sheet instead of building one.
 const VALIDATE_FLAG: &str = "--validate";
 
+/// The flag that reports models missing key metadata fields in an existing sheet.
+const GAPS_FLAG: &str = "--gaps";
+
 #[tokio::main]
 async fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    // `--validate` runs first and writes nothing, so a check of a live
+    // `--validate` and `--gaps` run first and write nothing, so inspecting a
     // published sheet never builds one and never queries a provider.
     if args.first().is_some_and(|arg| arg == VALIDATE_FLAG) {
         return validate_path(args.get(1).map(String::as_str));
+    }
+    if args.first().is_some_and(|arg| arg == GAPS_FLAG) {
+        return gaps_path(args.get(1).map(String::as_str));
     }
     load_secrets();
     match run(args.first().map(String::as_str)).await {
@@ -78,6 +84,36 @@ fn validate_path(path: Option<&str>) -> ExitCode {
         }
         Err(err) => {
             eprintln!("shared-cloud-providers: {path}: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// Prints a JSON list of models missing key metadata fields in the sheet at `path`.
+fn gaps_path(path: Option<&str>) -> ExitCode {
+    let path = path.map_or_else(default_output_path, str::to_owned);
+    let json = match std::fs::read_to_string(&path) {
+        Ok(json) => json,
+        Err(err) => {
+            eprintln!("shared-cloud-providers: {path}: unreadable: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let sheet: Sheet = match serde_json::from_str(&json) {
+        Ok(sheet) => sheet,
+        Err(err) => {
+            eprintln!("shared-cloud-providers: {path}: invalid sheet JSON: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let gaps = runvil_cloud_providers::gaps::find_gaps(&sheet);
+    match serde_json::to_string_pretty(&gaps) {
+        Ok(rendered) => {
+            println!("{rendered}");
+            ExitCode::SUCCESS
+        }
+        Err(err) => {
+            eprintln!("shared-cloud-providers: failed to serialize gaps: {err}");
             ExitCode::FAILURE
         }
     }
@@ -205,10 +241,11 @@ enum PreviousSheet {
     Fetched(Sheet),
 }
 
-/// Resolves the previous release's sheet. An unset URL and an HTTP 404
-/// both mean first run; any other failure - transport error, non-404
-/// non-success status, unparseable body - is fatal, since silently
-/// losing history would demote every slice to `unavailable`.
+/// Resolves the previous release's sheet. An unset URL, an HTTP 404, or a
+/// prior schema version all mean a clean-slate build without history; any
+/// other failure - transport error, non-404 non-success status, unparseable
+/// body - is fatal, since silently losing history would demote every slice
+/// to `unavailable`.
 async fn previous_sheet(
     client: &reqwest::Client,
     url: Option<&str>,
@@ -216,20 +253,39 @@ async fn previous_sheet(
     let Some(url) = url.filter(|url| !url.is_empty()) else {
         return Ok(PreviousSheet::FirstRun);
     };
-    match runvil_cloud_providers::fetch_sheet(client, url).await {
-        Ok(sheet) => Ok(PreviousSheet::Fetched(sheet)),
-        Err(runvil_cloud_providers::FetchError::NotFound { .. }) => {
-            eprintln!(
-                "shared-cloud-providers: no previous release at {url} (HTTP 404); building without history"
-            );
-            Ok(PreviousSheet::FirstRun)
-        }
-        Err(err) => Err(format!(
-            "previous sheet at {url}: {}",
-            runvil_cloud_providers::error_chain(&err)
-        )
-        .into()),
+    let response = client
+        .get(url)
+        .send()
+        .await
+        .map_err(|err| format!("previous sheet at {url}: {err}"))?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        eprintln!(
+            "shared-cloud-providers: no previous release at {url} (HTTP 404); building without history"
+        );
+        return Ok(PreviousSheet::FirstRun);
     }
+    let body = response
+        .error_for_status()
+        .map_err(|err| format!("previous sheet at {url}: {err}"))?
+        .text()
+        .await
+        .map_err(|err| format!("previous sheet at {url}: {err}"))?;
+    let raw: serde_json::Value =
+        serde_json::from_str(&body).map_err(|err| format!("previous sheet at {url}: {err}"))?;
+    if let Some(version) = raw
+        .get("schema_version")
+        .and_then(serde_json::Value::as_u64)
+        && version < u64::from(runvil_cloud_providers::ACCEPTED_SHEET_SCHEMA_VERSION)
+    {
+        eprintln!(
+            "shared-cloud-providers: previous sheet at {url} uses schema_version {version} (< {}); building fresh without history",
+            runvil_cloud_providers::ACCEPTED_SHEET_SCHEMA_VERSION
+        );
+        return Ok(PreviousSheet::FirstRun);
+    }
+    let sheet: Sheet =
+        serde_json::from_value(raw).map_err(|err| format!("previous sheet at {url}: {err}"))?;
+    Ok(PreviousSheet::Fetched(sheet))
 }
 
 #[cfg(test)]
@@ -297,6 +353,22 @@ mod tests {
         assert!(
             matches!(outcome, PreviousSheet::FirstRun),
             "a 404 must mean first run: the release does not exist yet"
+        );
+    }
+
+    #[tokio::test]
+    async fn previous_sheet_treats_older_schema_version_as_first_run() {
+        let url = serve_once(
+            "200 OK",
+            r#"{"schema_version":1,"generated_at":"2026-12-21T00:00:00Z","providers":{}}"#,
+        );
+        let client = reqwest::Client::new();
+        let outcome = previous_sheet(&client, Some(&url))
+            .await
+            .expect("an older schema version must trigger a clean rebuild, not fail");
+        assert!(
+            matches!(outcome, PreviousSheet::FirstRun),
+            "an older schema version must mean clean-slate first run"
         );
     }
 

@@ -137,6 +137,7 @@ struct WireModel {
     #[serde(rename = "self")]
     self_url: String,
     display_name: Option<String>,
+    description: Option<String>,
     locale: Option<String>,
     created_date_time: Option<String>,
     properties: Option<WireProperties>,
@@ -164,6 +165,12 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
     if let Some(name) = &model.display_name {
         entry.display_name.clone_from(name);
     }
+    entry.description = model
+        .description
+        .as_deref()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(str::to_owned);
     if let Some(locale) = &model.locale {
         entry.languages = vec![locale.clone()];
     }

@@ -1,0 +1,406 @@
+{
+  "anthropic/claude-opus-4.5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 200000,
+    "max_output": 64000,
+    "thinking_mode": "switchable",
+    "controls": {
+      "budget_range": [1024, 63999],
+      "budget_below_max_tokens": true,
+      "temperature": "without_thinking",
+      "tools": "supported"
+    }
+  },
+  "anthropic/claude-opus-4.6": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "max"],
+    "default_effort": "high",
+    "controls": {
+      "default_thinking": false,
+      "budget_range": [1024, 127999],
+      "budget_below_max_tokens": true,
+      "temperature": "without_thinking",
+      "tools": "supported"
+    }
+  },
+  "anthropic/claude-opus-4.7": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "high",
+    "controls": {
+      "default_thinking": false,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "anthropic/claude-opus-4.8": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "high",
+    "controls": {
+      "default_thinking": false,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "anthropic/claude-opus-5.5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "high",
+    "controls": {
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "anthropic/claude-opus-5.6": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "medium",
+    "controls": {
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "anthropic/claude-sonnet-4.6": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "max"],
+    "default_effort": "medium",
+    "controls": {
+      "temperature": "without_thinking",
+      "tools": "supported"
+    }
+  },
+  "anthropic/claude-sonnet-5.5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "high",
+    "controls": {
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "anthropic/claude-sonnet-5.6": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "medium",
+    "controls": {
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "deepseek/deepseek-v4-pro": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 393216,
+    "thinking_mode": "switchable",
+    "effort_levels": ["high", "xhigh"],
+    "default_effort": "high",
+    "controls": {
+      "temperature": "without_thinking",
+      "tools": "supported"
+    }
+  },
+  "deepseek/deepseek-v4.1-flash": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 943718,
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "high", "max"],
+    "default_effort": "high",
+    "controls": {
+      "default_thinking": true,
+      "temperature": "without_thinking",
+      "tools": "supported"
+    }
+  },
+  "google/gemini-4-argon": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 943718,
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high"],
+    "default_effort": "medium",
+    "controls": {
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "google/gemini-4-carbon": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 943718,
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high"],
+    "default_effort": "medium",
+    "controls": {
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "google/gemini-4-hydrogen": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 943718,
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "google/gemini-4-neon": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 943718,
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "mistralai/mistral-large-4-0": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 262144,
+    "thinking_mode": "switchable",
+    "effort_levels": ["high"],
+    "default_effort": "high",
+    "controls": {
+      "default_thinking": true,
+      "temperature": "supported",
+      "tools": "supported"
+    }
+  },
+  "moonshotai/kimi-k3": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1048576,
+    "max_output": 943718,
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "high", "max"],
+    "default_effort": "max",
+    "controls": {
+      "default_thinking": true,
+      "temperature": "supported",
+      "tools": "supported"
+    }
+  },
+  "openai/gpt-5.4": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1050000,
+    "max_output": 128000,
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "default_thinking": false,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "openai/gpt-5.4-mini": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 400000,
+    "max_output": 128000,
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "default_thinking": false,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "openai/gpt-5.4-nano": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 400000,
+    "max_output": 128000,
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "default_thinking": false,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "openai/gpt-5.5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1050000,
+    "max_output": 128000,
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "medium",
+    "controls": {
+      "default_thinking": true,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "qwen/qwen4-max": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 131072,
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "high", "xhigh"],
+    "default_effort": "high",
+    "controls": {
+      "default_thinking": true,
+      "temperature": "supported",
+      "tools": "supported"
+    }
+  },
+  "x-ai/grok-4.7": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://openrouter.ai/docs/guides/best-practices/reasoning-tokens-providers"],
+      "note": "Migrated from verified runvil-core OpenRouter profiles."
+    },
+    "context_window": 500000,
+    "max_output": 450000,
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "high",
+    "controls": {
+      "temperature": "supported",
+      "tools": "supported"
+    }
+  }
+}

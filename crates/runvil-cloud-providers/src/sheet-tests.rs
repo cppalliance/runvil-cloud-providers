@@ -12,26 +12,37 @@ fn entry(id: &str) -> ModelEntry {
     ModelEntry {
         id: id.to_owned(),
         display_name: id.to_owned(),
+        description: None,
         family: "test-family".to_owned(),
         variant_of: None,
         variant: None,
+        aliases: Vec::new(),
         languages: Vec::new(),
         kind: ModelKind::Chat,
         released_at: None,
         context_window: Some(200_000),
         max_output: Some(8_192),
-        images: false,
-        pdf_input: false,
-        video_input: false,
-        audio_input: false,
-        batch: false,
-        citations: false,
-        code_execution: false,
-        structured_outputs: true,
-        tool_calling: true,
+        images: Some(false),
+        pdf_input: Some(false),
+        video_input: Some(false),
+        audio_input: Some(false),
+        output_modalities: Vec::new(),
+        voices: Vec::new(),
+        batch: Some(false),
+        citations: Some(false),
+        code_execution: Some(false),
+        structured_outputs: Some(true),
+        tool_calling: Some(true),
+        parallel_tool_calls: None,
+        supported_parameters: Vec::new(),
+        default_temperature: None,
+        max_temperature: None,
         thinking: Thinking::default(),
+        thinking_mode: None,
         effort_levels: Vec::new(),
         default_effort: None,
+        controls: None,
+        dialects: BTreeMap::new(),
         pricing: None,
         deprecation: None,
     }
@@ -71,7 +82,7 @@ async fn fetch_sheet_parses_a_successful_response() {
 
     let fetched_at = pinned("2026-09-14T13:00:00Z");
     let expected = Sheet {
-        schema_version: 1,
+        schema_version: ACCEPTED_SHEET_SCHEMA_VERSION,
         generated_at: fetched_at,
         providers: BTreeMap::from([(
             "test-provider".to_owned(),
@@ -118,7 +129,7 @@ async fn fetch_sheet_parses_a_successful_response() {
         .await
         .expect("a 2xx response with a valid sheet body must parse");
     server.join().expect("fixture server must finish");
-    assert_eq!(sheet.schema_version, 1);
+    assert_eq!(sheet.schema_version, ACCEPTED_SHEET_SCHEMA_VERSION);
     assert_eq!(sheet.generated_at, fetched_at);
     let slice = &sheet.providers["test-provider"];
     assert_eq!(slice.display_name, "Test Provider");

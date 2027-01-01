@@ -1,5 +1,20 @@
 {
   "$defs": {
+    "ContextWindowLayout": {
+      "description": "Which tokens count toward a model's context window.",
+      "oneOf": [
+        {
+          "const": "shared",
+          "description": "Input and output share the context window.",
+          "type": "string"
+        },
+        {
+          "const": "independent",
+          "description": "The context window limits input only; output has its own cap.",
+          "type": "string"
+        }
+      ]
+    },
     "Deprecation": {
       "description": "Sunset information, when the provider reports it.",
       "properties": {
@@ -31,6 +46,75 @@
       "required": [
         "status"
       ],
+      "type": "object"
+    },
+    "DialectOverride": {
+      "description": "Partial per-dialect delta for models whose limits or controls differ\nacross wire APIs (for example OpenAI Chat Completions vs. OpenAI Responses).",
+      "properties": {
+        "context_window": {
+          "default": null,
+          "description": "Dialect-specific context window override.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "controls": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelControls"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dialect-specific runtime control overrides."
+        },
+        "default_effort": {
+          "default": null,
+          "description": "Dialect-specific default active effort override.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "effort_levels": {
+          "default": null,
+          "description": "Dialect-specific active effort levels override.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "max_output": {
+          "default": null,
+          "description": "Dialect-specific maximum completion tokens override.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "thinking_mode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThinkingSupport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dialect-specific reasoning mode override."
+        }
+      },
       "type": "object"
     },
     "EnvRole": {
@@ -73,24 +157,171 @@
       ],
       "type": "object"
     },
-    "ModelEntry": {
-      "description": "One normalized model entry. Future additive fields are marked\n`#[serde(default)]`; the schema version bump is reserved for removals\nand renames.",
+    "ModelControlSupport": {
+      "description": "Whether a deployment accepts an explicit control such as temperature or tools.",
+      "oneOf": [
+        {
+          "const": "unknown",
+          "description": "Support was not reported or verified.",
+          "type": "string"
+        },
+        {
+          "const": "supported",
+          "description": "Supported with or without thinking.",
+          "type": "string"
+        },
+        {
+          "const": "without_thinking",
+          "description": "Supported only when thinking is disabled.",
+          "type": "string"
+        },
+        {
+          "const": "unsupported",
+          "description": "Rejected on this deployment.",
+          "type": "string"
+        }
+      ]
+    },
+    "ModelControls": {
+      "description": "Deployment limits and control combinations for a model, mirroring\n`runvil_types::ModelControls`.",
       "properties": {
+        "budget_below_max_tokens": {
+          "default": null,
+          "description": "Whether a reasoning budget must leave at least one token inside `max_tokens`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "budget_range": {
+          "default": null,
+          "description": "Inclusive `[min, max]` native reasoning-token bounds.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "context_kind": {
+          "$ref": "#/$defs/ContextWindowLayout",
+          "default": "shared",
+          "description": "How input and output share the context window."
+        },
+        "default_max_tokens": {
+          "default": null,
+          "description": "Output cap the transport must send when the caller omits one.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "default_thinking": {
+          "default": null,
+          "description": "Whether a switchable deployment thinks when reasoning controls are omitted.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "effort_when_off": {
+          "default": null,
+          "description": "Whether effort controls response work when thinking is off.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "effort_with_budget": {
+          "default": null,
+          "description": "Whether effort and an explicit reasoning budget may be combined.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "max_input": {
+          "default": null,
+          "description": "Additional input-only token cap applied alongside `context_window`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "max_temperature": {
+          "default": null,
+          "description": "Upper sampling temperature cap tighter than the portable range.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "temperature": {
+          "$ref": "#/$defs/ModelControlSupport",
+          "default": "unknown",
+          "description": "Restrictions on explicit sampling temperature."
+        },
+        "thinking_on": {
+          "$ref": "#/$defs/ThinkingActivation",
+          "default": "enabled",
+          "description": "Rule for enabling thinking without an explicit native budget."
+        },
+        "tools": {
+          "$ref": "#/$defs/ModelControlSupport",
+          "default": "unknown",
+          "description": "Restrictions on offering tools or continuing a tool exchange."
+        }
+      },
+      "type": "object"
+    },
+    "ModelEntry": {
+      "description": "One normalized model entry. Capability and modality flags are\n`Option<bool>` so unreported provider metadata stays `null` (unknown)\ninstead of collapsing to `false`.",
+      "properties": {
+        "aliases": {
+          "default": [],
+          "description": "Alternate upstream slugs reported by the provider.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "audio_input": {
-          "description": "Accepts audio input.",
-          "type": "boolean"
+          "description": "Accepts audio input, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "batch": {
-          "description": "Supports batch submission.",
-          "type": "boolean"
+          "description": "Supports batch submission, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "citations": {
-          "description": "Returns grounded citations.",
-          "type": "boolean"
+          "description": "Returns grounded citations, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "code_execution": {
-          "description": "Can execute code server-side.",
-          "type": "boolean"
+          "description": "Can execute code server-side, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "context_window": {
           "description": "Optional: the IDs-only providers omit it.",
@@ -101,10 +332,31 @@
             "null"
           ]
         },
+        "controls": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelControls"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Verified runtime controls and limits, aligned with `runvil-types`."
+        },
         "default_effort": {
-          "description": "The provider's own default level name.",
+          "description": "The provider's own default active level name.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "default_temperature": {
+          "default": null,
+          "description": "Default sampling temperature advertised by the provider.",
+          "format": "double",
+          "type": [
+            "number",
             "null"
           ]
         },
@@ -119,12 +371,28 @@
           ],
           "description": "Sunset information, when the provider reports it."
         },
+        "description": {
+          "default": null,
+          "description": "Optional provider prose describing the model.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dialects": {
+          "additionalProperties": {
+            "$ref": "#/$defs/DialectOverride"
+          },
+          "default": {},
+          "description": "Per-dialect deltas keyed by dialect slug (e.g. `\"openai-responses\"`).",
+          "type": "object"
+        },
         "display_name": {
           "description": "UI-facing name.",
           "type": "string"
         },
         "effort_levels": {
-          "description": "The provider's own level names, e.g. `[\"low\", \"high\", \"max\"]`;\nnever mapped to a cross-provider scale.",
+          "description": "The provider's own active level names in ascending effort order,\ne.g. `[\"low\", \"high\", \"max\"]`; never mapped to a cross-provider scale.",
           "items": {
             "type": "string"
           },
@@ -139,8 +407,11 @@
           "type": "string"
         },
         "images": {
-          "description": "Accepts image input.",
-          "type": "boolean"
+          "description": "Accepts image input, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "kind": {
           "$ref": "#/$defs/ModelKind",
@@ -163,9 +434,37 @@
             "null"
           ]
         },
+        "max_temperature": {
+          "default": null,
+          "description": "Maximum sampling temperature advertised by the provider.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "output_modalities": {
+          "default": [],
+          "description": "Output modalities reported by the provider (e.g. `[\"text\", \"image\"]`).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "parallel_tool_calls": {
+          "default": null,
+          "description": "Emits parallel tool calls, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "pdf_input": {
-          "description": "Accepts PDF input.",
-          "type": "boolean"
+          "description": "Accepts PDF/document input, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "pricing": {
           "anyOf": [
@@ -192,16 +491,42 @@
           "description": "Optional: not every provider reports it. Absent reads as `None`, so\nthe field is not required; the writer still emits the key."
         },
         "structured_outputs": {
-          "description": "Honors response schemas.",
-          "type": "boolean"
+          "description": "Honors response schemas, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "supported_parameters": {
+          "default": [],
+          "description": "Raw API request parameters advertised by the provider (e.g. OpenRouter).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "thinking": {
           "$ref": "#/$defs/Thinking",
-          "description": "Reasoning capability."
+          "description": "Reasoning capability flags."
+        },
+        "thinking_mode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThinkingSupport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Whether reasoning is `never`, `always`, or `switchable`."
         },
         "tool_calling": {
-          "description": "Emits tool calls.",
-          "type": "boolean"
+          "description": "Emits tool calls, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "variant": {
           "description": "The stripped suffix, e.g. `2026-03-05`, `free`, `batch`, for the\nUI's expander label.",
@@ -218,8 +543,19 @@
           ]
         },
         "video_input": {
-          "description": "Accepts video input.",
-          "type": "boolean"
+          "description": "Accepts video input, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "voices": {
+          "default": [],
+          "description": "Speech synthesis voices advertised by the provider.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -227,22 +563,13 @@
         "display_name",
         "family",
         "languages",
-        "images",
-        "pdf_input",
-        "video_input",
-        "audio_input",
-        "batch",
-        "citations",
-        "code_execution",
-        "structured_outputs",
-        "tool_calling",
         "thinking",
         "effort_levels"
       ],
       "type": "object"
     },
     "ModelKind": {
-      "description": "The workload a model serves: chat completions, embeddings,\nclassification, speech synthesis, transcription, or image or video\ngeneration.\n\nThe kind scopes which configuration fields are meaningful: chat-only\nfields (for example `thinking`, `default_max_tokens`,\n`chat_template_file`) are rejected for non-chat kinds at validation,\nwhile `context` applies to every kind. The catalog includes the kind so\nclients can filter before building a request.",
+      "description": "The workload a model serves: chat completions, embeddings,\nclassification, speech synthesis, transcription, or image or video\ngeneration.",
       "oneOf": [
         {
           "const": "chat",
@@ -284,6 +611,24 @@
     "Pricing": {
       "description": "Token pricing, normalized to per-million-token units.",
       "properties": {
+        "cache_read_per_mtok": {
+          "default": null,
+          "description": "Cached prompt read price per million tokens, when reported.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cache_write_per_mtok": {
+          "default": null,
+          "description": "Cached prompt write price per million tokens, when reported.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "completion_per_mtok": {
           "description": "Completion price per million tokens.",
           "format": "double",
@@ -391,27 +736,81 @@
       ]
     },
     "Thinking": {
-      "description": "Reasoning capability.",
+      "description": "Reasoning capability flags. `None` means unreported; `Some(false)` means\nconfirmed unsupported.",
       "properties": {
         "adaptive": {
           "description": "Model-chosen thinking depth.",
-          "type": "boolean"
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "enabled": {
           "description": "Manual budget mode (Anthropic \"enabled\").",
-          "type": "boolean"
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "supported": {
           "description": "Any reasoning capability at all.",
-          "type": "boolean"
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       },
-      "required": [
-        "supported",
-        "enabled",
-        "adaptive"
-      ],
       "type": "object"
+    },
+    "ThinkingActivation": {
+      "description": "How a deployment expects a request to turn reasoning on when the caller\ndoes not supply an explicit native budget.",
+      "oneOf": [
+        {
+          "const": "enabled",
+          "description": "Use the switch, preferring adaptive mode where available.",
+          "type": "string"
+        },
+        {
+          "const": "default_effort",
+          "description": "The route requires the advertised active default effort to enable thinking.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The route requires this explicit native token budget to enable thinking.",
+          "properties": {
+            "budget": {
+              "format": "uint32",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "budget"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ThinkingSupport": {
+      "description": "Whether a deployment can reason before answering.",
+      "oneOf": [
+        {
+          "const": "never",
+          "description": "Always runs with thinking off.",
+          "type": "string"
+        },
+        {
+          "const": "always",
+          "description": "Always runs with reasoning enabled.",
+          "type": "string"
+        },
+        {
+          "const": "switchable",
+          "description": "The caller may turn thinking on or off per request.",
+          "type": "string"
+        }
+      ]
     },
     "Tier": {
       "description": "Curated product opinion, not a vendor fact.",
@@ -454,8 +853,8 @@
       "type": "object"
     },
     "schema_version": {
-      "const": 1,
-      "description": "Bumped on breaking change. Stays 1: additive fields are marked\n`#[serde(default)]`; the bump is reserved for removals and renames.",
+      "const": 2,
+      "description": "Bumped on breaking change. Additive fields are marked\n`#[serde(default)]`; the bump is reserved for removals and renames.",
       "format": "uint32",
       "minimum": 0,
       "type": "integer"

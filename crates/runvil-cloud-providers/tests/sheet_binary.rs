@@ -19,7 +19,7 @@ const PREVIOUS_SHEET_URL_ENV: &str = "MODELS_SHEET_PREVIOUS_URL";
 
 /// A recorded previous release: one fresh Anthropic slice with one model.
 const PREVIOUS_SHEET_JSON: &str = r#"{
-  "schema_version": 1,
+  "schema_version": 2,
   "generated_at": "2026-09-01T00:00:00Z",
   "providers": {
     "anthropic": {
@@ -172,7 +172,10 @@ fn binary_emits_valid_sheet_and_propagates_stale_slices() {
     let sheet = read_output(&output, &result);
     let _ = std::fs::remove_file(&output);
 
-    assert_eq!(sheet.schema_version, 1);
+    assert_eq!(
+        sheet.schema_version,
+        runvil_cloud_providers::ACCEPTED_SHEET_SCHEMA_VERSION
+    );
     assert_eq!(
         sheet.providers.len(),
         providers().len(),
@@ -251,7 +254,10 @@ fn binary_tolerates_first_run_without_previous_sheet() {
     let sheet = read_output(&output, &result);
     let _ = std::fs::remove_file(&output);
 
-    assert_eq!(sheet.schema_version, 1);
+    assert_eq!(
+        sheet.schema_version,
+        runvil_cloud_providers::ACCEPTED_SHEET_SCHEMA_VERSION
+    );
     assert_eq!(sheet.providers.len(), providers().len());
     for provider in providers() {
         if provider.key_env.is_none() {
@@ -297,7 +303,10 @@ fn binary_treats_404_previous_sheet_as_first_run() {
     let sheet = read_output(&output, &result);
     let _ = std::fs::remove_file(&output);
 
-    assert_eq!(sheet.schema_version, 1);
+    assert_eq!(
+        sheet.schema_version,
+        runvil_cloud_providers::ACCEPTED_SHEET_SCHEMA_VERSION
+    );
     assert_eq!(sheet.providers.len(), providers().len());
     for provider in providers() {
         if provider.key_env.is_none() {
@@ -354,7 +363,10 @@ fn binary_defaults_output_to_the_profile_dir() {
     let sheet = read_output(&output, &result);
     let _ = std::fs::remove_dir_all(&home);
 
-    assert_eq!(sheet.schema_version, 1);
+    assert_eq!(
+        sheet.schema_version,
+        runvil_cloud_providers::ACCEPTED_SHEET_SCHEMA_VERSION
+    );
     assert_eq!(sheet.providers.len(), providers().len());
 }
 

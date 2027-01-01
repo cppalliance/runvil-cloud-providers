@@ -133,7 +133,9 @@ mod tests {
         assert_eq!(entry.display_name, "step-3.7-flash");
         assert_eq!(entry.context_window, None, "IDs-only providers omit limits");
         assert_eq!(entry.max_output, None);
-        assert!(!entry.images && !entry.tool_calling && !entry.thinking.supported);
+        assert_eq!(entry.images, None);
+        assert_eq!(entry.tool_calling, None);
+        assert_eq!(entry.thinking.supported, None);
         assert!(entry.pricing.is_none());
         assert!(entry.deprecation.is_none());
     }
@@ -144,8 +146,8 @@ mod tests {
             serde_json::from_str(LIST).expect("fixture must parse as a list");
         let entry = normalize_model(&page.data[2]);
         assert_eq!(entry.id, "step-1o-turbo-vision");
-        assert!(
-            !entry.images,
+        assert_eq!(
+            entry.images, None,
             "the `-vision` id suffix is not a reported field and must not set images"
         );
     }

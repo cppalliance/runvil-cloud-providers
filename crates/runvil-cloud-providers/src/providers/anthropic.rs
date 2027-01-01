@@ -6,6 +6,7 @@
 //!
 //! Docs: <https://docs.anthropic.com/en/api/models-list>
 
+use crate::providers::openai_shape::base_entry;
 use crate::sheet_types::{EnvRole, ModelEntry, ModelKind, Thinking, Tier};
 use serde::Deserialize;
 use time::format_description::well_known::Rfc3339;
@@ -152,9 +153,10 @@ fn next_cursor(page: &Page) -> Option<String> {
     }
 }
 
-/// Whether an optional capability leaf reports support.
-fn supported(capability: Option<&Support>) -> bool {
-    capability.is_some_and(|c| c.supported)
+/// The reported support value of an optional capability leaf, preserving
+/// `None` when the provider omitted the leaf.
+fn support_flag(capability: Option<&Support>) -> Option<bool> {
+    capability.map(|c| c.supported)
 }
 
 /// The provider's own supported effort level names in canonical knob
@@ -172,7 +174,7 @@ fn effort_levels(effort: Option<&WireEffort>) -> Vec<String> {
         ("max", &effort.max),
     ]
     .into_iter()
-    .filter(|(_, support)| supported(support.as_ref()))
+    .filter(|(_, support)| support.as_ref().is_some_and(|c| c.supported))
     .map(|(name, _)| name.to_owned())
     .collect()
 }
@@ -181,51 +183,39 @@ fn effort_levels(effort: Option<&WireEffort>) -> Vec<String> {
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let caps = model.capabilities.as_ref();
     let capability = |pick: fn(&WireCapabilities) -> &Option<Support>| {
-        supported(caps.map(pick).and_then(Option::as_ref))
+        support_flag(caps.map(pick).and_then(Option::as_ref))
     };
     let thinking = caps.and_then(|c| c.thinking.as_ref());
     let thinking_type = |pick: fn(&WireThinkingTypes) -> &Option<Support>| {
-        supported(
+        support_flag(
             thinking
                 .and_then(|t| t.types.as_ref())
                 .map(pick)
                 .and_then(Option::as_ref),
         )
     };
-    ModelEntry {
-        id: model.id.clone(),
-        display_name: model.display_name.clone(),
-        family: String::new(),
-        variant_of: None,
-        variant: None,
-        languages: Vec::new(),
-        kind: ModelKind::Chat,
-        released_at: parse_release_date(&model.created_at),
-        context_window: model.max_input_tokens,
-        max_output: model.max_tokens,
-        images: capability(|c| &c.image_input),
-        pdf_input: capability(|c| &c.pdf_input),
-        video_input: false,
-        audio_input: false,
-        batch: capability(|c| &c.batch),
-        citations: capability(|c| &c.citations),
-        code_execution: capability(|c| &c.code_execution),
-        structured_outputs: capability(|c| &c.structured_outputs),
-        // Curated: tool use is core to every Anthropic chat model; the
-        // list endpoint does not report it.
-        tool_calling: true,
-        thinking: Thinking {
-            supported: thinking.is_some_and(|t| t.supported),
-            enabled: thinking_type(|t| &t.enabled),
-            adaptive: thinking_type(|t| &t.adaptive),
-        },
-        effort_levels: effort_levels(caps.and_then(|c| c.effort.as_ref())),
-        // The endpoint reports no default level, no pricing, and no
-        // deprecation status.
-        default_effort: None,
-        pricing: None,
-        deprecation: None,
-    }
+    let mut entry = base_entry(&model.id, None);
+    entry.display_name.clone_from(&model.display_name);
+    entry.kind = ModelKind::Chat;
+    entry.released_at = parse_release_date(&model.created_at);
+    entry.context_window = model.max_input_tokens;
+    entry.max_output = model.max_tokens;
+    entry.images = capability(|c| &c.image_input);
+    entry.pdf_input = capability(|c| &c.pdf_input);
+    entry.batch = capability(|c| &c.batch);
+    entry.citations = capability(|c| &c.citations);
+    entry.code_execution = capability(|c| &c.code_execution);
+    entry.structured_outputs = capability(|c| &c.structured_outputs);
+    // Curated: tool use is core to every Anthropic chat model; the
+    // list endpoint does not report it.
+    entry.tool_calling = Some(true);
+    entry.thinking = Thinking {
+        supported: thinking.map(|t| t.supported),
+        enabled: thinking_type(|t| &t.enabled),
+        adaptive: thinking_type(|t| &t.adaptive),
+    };
+    entry.effort_levels = effort_levels(caps.and_then(|c| c.effort.as_ref()));
+    entry
 }
 
 /// Parses the release date. The endpoint substitutes the epoch when the
@@ -352,23 +342,22 @@ mod tests {
         );
         assert_eq!(entry.context_window, Some(1_000_000));
         assert_eq!(entry.max_output, Some(128_000));
-        assert!(entry.images);
-        assert!(entry.pdf_input);
-        assert!(!entry.video_input);
-        assert!(!entry.audio_input);
-        assert!(entry.batch);
-        assert!(entry.citations);
-        assert!(entry.code_execution);
-        assert!(entry.structured_outputs);
-        assert!(
+        assert_eq!(entry.images, Some(true));
+        assert_eq!(entry.pdf_input, Some(true));
+        assert_eq!(entry.video_input, None);
+        assert_eq!(entry.audio_input, None);
+        assert_eq!(entry.batch, Some(true));
+        assert_eq!(entry.citations, Some(true));
+        assert_eq!(entry.code_execution, Some(true));
+        assert_eq!(entry.structured_outputs, Some(true));
+        assert_eq!(
             entry.tool_calling,
+            Some(true),
             "tool use is core to every Anthropic chat model"
         );
-        assert!(
-            entry.thinking.supported && entry.thinking.enabled && entry.thinking.adaptive,
-            "all three thinking flags map from the types object: {:?}",
-            entry.thinking
-        );
+        assert_eq!(entry.thinking.supported, Some(true));
+        assert_eq!(entry.thinking.enabled, Some(true));
+        assert_eq!(entry.thinking.adaptive, Some(true));
         assert_eq!(
             entry.effort_levels,
             ["low", "medium", "high", "xhigh", "max"]
@@ -381,15 +370,17 @@ mod tests {
     #[test]
     fn partial_capabilities_map_conservatively() {
         let entry = only_model(PAGE_2);
-        assert!(!entry.images, "image_input.supported false maps to false");
-        assert!(entry.pdf_input);
-        assert!(!entry.citations);
-        assert!(!entry.code_execution);
-        assert!(
-            entry.thinking.supported && !entry.thinking.enabled && entry.thinking.adaptive,
-            "per-type flags map independently of the top-level flag: {:?}",
-            entry.thinking
+        assert_eq!(
+            entry.images,
+            Some(false),
+            "image_input.supported false maps to Some(false)"
         );
+        assert_eq!(entry.pdf_input, Some(true));
+        assert_eq!(entry.citations, Some(false));
+        assert_eq!(entry.code_execution, Some(false));
+        assert_eq!(entry.thinking.supported, Some(true));
+        assert_eq!(entry.thinking.enabled, Some(false));
+        assert_eq!(entry.thinking.adaptive, Some(true));
         assert_eq!(
             entry.effort_levels,
             ["low", "high"],
@@ -404,7 +395,7 @@ mod tests {
     }
 
     #[test]
-    fn null_capabilities_yield_a_conservative_entry() {
+    fn null_capabilities_yield_unknown_fields() {
         let entry = only_model(
             r#"{
               "data": [
@@ -425,14 +416,15 @@ mod tests {
         );
         assert_eq!(entry.context_window, None);
         assert_eq!(entry.max_output, None);
-        assert!(!entry.batch);
-        assert!(!entry.images);
-        assert!(!entry.thinking.supported);
-        assert!(!entry.thinking.enabled);
-        assert!(!entry.thinking.adaptive);
+        assert_eq!(entry.batch, None);
+        assert_eq!(entry.images, None);
+        assert_eq!(entry.thinking.supported, None);
+        assert_eq!(entry.thinking.enabled, None);
+        assert_eq!(entry.thinking.adaptive, None);
         assert!(entry.effort_levels.is_empty());
-        assert!(
+        assert_eq!(
             entry.tool_calling,
+            Some(true),
             "curated: Anthropic chat models take tools even when the endpoint is silent"
         );
     }

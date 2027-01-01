@@ -1,0 +1,76 @@
+{
+  "deepseek-v4.1-flash": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": [
+        "https://platform.stepfun.ai/docs/en/guides/developer/reasoning",
+        "https://platform.stepfun.ai/docs/en/api-reference/chat/chat-completion-create"
+      ],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "high", "max"],
+    "default_effort": "high",
+    "controls": {
+      "default_thinking": true,
+      "temperature": "without_thinking"
+    }
+  },
+  "step-3.5-flash": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.stepfun.ai/docs/en/guides/developer/reasoning"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "high"]
+  },
+  "step-3.5-flash-2603": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.stepfun.ai/docs/en/guides/developer/reasoning"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "high"]
+  },
+  "step-3.7-flash": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.stepfun.ai/docs/en/guides/developer/reasoning"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high"]
+  },
+  "step-5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.stepfun.ai/docs/en/guides/developer/reasoning"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"]
+  },
+  "step-5-preview": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.stepfun.ai/docs/en/guides/developer/reasoning"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high"]
+  }
+}

@@ -73,6 +73,7 @@ struct ListResponse {
 #[derive(Debug, Deserialize)]
 struct WireModel {
     id: String,
+    aliased_model_id: Option<String>,
     name: Option<String>,
     #[serde(default)]
     languages: Vec<WireLanguage>,
@@ -92,6 +93,14 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.id, None);
     if let Some(name) = &model.name {
         entry.display_name.clone_from(name);
+    }
+    if let Some(alias) = model
+        .aliased_model_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        entry.aliases.push(alias.to_owned());
     }
     entry.kind = ModelKind::Transcription;
     entry.languages = model
@@ -196,6 +205,7 @@ mod tests {
             entry.display_name, "stt-rt-v4",
             "a null name falls back to the id"
         );
+        assert_eq!(entry.aliases, ["stt-rt-v5"]);
     }
 
     #[test]

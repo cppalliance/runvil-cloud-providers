@@ -1,0 +1,72 @@
+{
+  "meta-models/muse-spark-open": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": [
+        "https://console.groq.com/docs/reasoning",
+        "https://console.groq.com/docs/models"
+      ],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 131072,
+    "max_output": 131072,
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh"],
+    "default_effort": "xhigh"
+  },
+  "openai/gpt-oss-120b": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": [
+        "https://console.groq.com/docs/reasoning",
+        "https://console.groq.com/docs/models"
+      ],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 131072,
+    "max_output": 65536,
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high"]
+  },
+  "openai/gpt-oss-20b": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": [
+        "https://console.groq.com/docs/reasoning",
+        "https://console.groq.com/docs/models"
+      ],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 131072,
+    "max_output": 65536,
+    "thinking": { "supported": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high"]
+  },
+  "qwen/qwen3.8-27b": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": [
+        "https://console.groq.com/docs/reasoning",
+        "https://console.groq.com/docs/models"
+      ],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 131072,
+    "max_output": 16384,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high"],
+    "default_effort": "medium",
+    "controls": {
+      "default_thinking": false,
+      "thinking_on": "default_effort"
+    }
+  }
+}

@@ -79,6 +79,7 @@ struct WireModel {
 #[derive(Debug, Deserialize)]
 struct WireArchitecture {
     input_modalities: Option<Vec<String>>,
+    output_modalities: Option<Vec<String>>,
 }
 
 /// The pricing object: prompt and completion prices in CNY per
@@ -135,13 +136,17 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
     entry.kind = model_kind(model.model_type.as_deref());
     entry.context_window = model.context_length;
     entry.max_output = model.max_tokens;
-    entry.images = model
-        .architecture
-        .as_ref()
-        .and_then(|a| a.input_modalities.as_deref())
-        .unwrap_or_default()
-        .iter()
-        .any(|m| m == "image");
+    if let Some(arch) = &model.architecture {
+        if let Some(inputs) = arch.input_modalities.as_deref() {
+            entry.images = Some(inputs.iter().any(|m| m == "image"));
+            entry.pdf_input = Some(inputs.iter().any(|m| m == "file" || m == "pdf"));
+            entry.video_input = Some(inputs.iter().any(|m| m == "video"));
+            entry.audio_input = Some(inputs.iter().any(|m| m == "audio"));
+        }
+        if let Some(outputs) = arch.output_modalities.as_deref() {
+            entry.output_modalities = outputs.to_vec();
+        }
+    }
     if let Some(pricing) = &model.pricing {
         // The endpoint reports no completion price for models without
         // completions (embeddings, rerankers); that absence is zero,
@@ -158,6 +163,8 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
                     .as_ref()
                     .and_then(price_per_mtok)
                     .unwrap_or(0.0),
+                cache_read_per_mtok: None,
+                cache_write_per_mtok: None,
             });
     }
     entry
@@ -296,7 +303,12 @@ mod tests {
             Some(32_768),
             "max_tokens maps to max_output"
         );
-        assert!(entry.images, "an image input modality maps to images");
+        assert_eq!(
+            entry.images,
+            Some(true),
+            "an image input modality maps to images"
+        );
+        assert_eq!(entry.output_modalities, ["text"]);
         let pricing = entry.pricing.as_ref().expect("pricing must map");
         assert_eq!(pricing.currency, "CNY");
         assert_eq!(
@@ -319,7 +331,7 @@ mod tests {
             ModelKind::Embedding,
             "the wire type maps the kind"
         );
-        assert!(!entry.images, "text-only input modalities");
+        assert_eq!(entry.images, Some(false), "text-only input modalities");
         let pricing = entry.pricing.as_ref().expect("tiered pricing must map");
         assert_eq!(pricing.currency, "CNY");
         assert_eq!(

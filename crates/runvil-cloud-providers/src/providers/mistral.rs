@@ -61,16 +61,18 @@ pub(crate) async fn fetch(
     Ok(entries)
 }
 
-/// One model as the wire reports it. `owned_by`, `description`,
-/// `aliases`, `default_model_temperature`, and the fine-tuning card
-/// fields are ignored.
+/// One model as the wire reports it. `owned_by` and the fine-tuning
+/// card fields are ignored.
 #[derive(Debug, Deserialize)]
 struct WireModel {
     id: String,
     created: Option<i64>,
     name: Option<String>,
+    description: Option<String>,
     capabilities: Option<WireCapabilities>,
     max_context_length: Option<u32>,
+    aliases: Option<Vec<String>>,
+    default_model_temperature: Option<f64>,
     deprecation: Option<String>,
     deprecation_replacement_model: Option<String>,
 }
@@ -90,18 +92,20 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
     if let Some(name) = &model.name {
         entry.display_name.clone_from(name);
     }
+    entry.description = model
+        .description
+        .as_deref()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(str::to_owned);
     entry.kind = kind_of(&model.id);
     entry.context_window = model.max_context_length;
-    entry.tool_calling = model
-        .capabilities
-        .as_ref()
-        .and_then(|c| c.function_calling)
-        .unwrap_or(false);
-    entry.images = model
-        .capabilities
-        .as_ref()
-        .and_then(|c| c.vision)
-        .unwrap_or(false);
+    if let Some(aliases) = &model.aliases {
+        entry.aliases.clone_from(aliases);
+    }
+    entry.default_temperature = model.default_model_temperature;
+    entry.tool_calling = model.capabilities.as_ref().and_then(|c| c.function_calling);
+    entry.images = model.capabilities.as_ref().and_then(|c| c.vision);
     entry.deprecation = model.deprecation.as_ref().map(|deprecation| Deprecation {
         status: "deprecated".to_owned(),
         date: parse_deprecation_date(deprecation),
@@ -253,8 +257,14 @@ mod tests {
             Some(262_144),
             "max_context_length maps to context_window"
         );
-        assert!(entry.tool_calling, "function_calling maps to tool_calling");
-        assert!(entry.images, "vision maps to images");
+        assert_eq!(entry.description.as_deref(), Some("Flagship model."));
+        assert_eq!(entry.aliases, ["mistral-large-2512"]);
+        assert_eq!(
+            entry.tool_calling,
+            Some(true),
+            "function_calling maps to tool_calling"
+        );
+        assert_eq!(entry.images, Some(true), "vision maps to images");
         assert_eq!(entry.max_output, None, "the endpoint reports no max output");
         assert!(entry.pricing.is_none(), "the endpoint reports no pricing");
         assert!(entry.deprecation.is_none());
@@ -269,8 +279,8 @@ mod tests {
             crate::sheet_types::ModelKind::Chat,
             "completion_fim is ignored; the kind stays chat"
         );
-        assert!(!entry.tool_calling);
-        assert!(!entry.images);
+        assert_eq!(entry.tool_calling, Some(false));
+        assert_eq!(entry.images, Some(false));
         assert_eq!(entry.context_window, Some(256_000));
     }
 
@@ -316,8 +326,8 @@ mod tests {
         )
         .expect("fixture must parse as a list");
         let entry = normalize_model(&page.data[0]);
-        assert!(!entry.tool_calling);
-        assert!(!entry.images);
+        assert_eq!(entry.tool_calling, None);
+        assert_eq!(entry.images, None);
         assert_eq!(entry.context_window, None);
         assert_eq!(entry.released_at, None);
         assert!(entry.deprecation.is_none());

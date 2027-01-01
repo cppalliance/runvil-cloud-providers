@@ -1,0 +1,433 @@
+{
+  "claude-fable-5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": [
+        "https://platform.claude.com/docs/en/about-claude/models/overview",
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "high",
+    "controls": {
+      "default_max_tokens": 4096,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "claude-fable-5-1": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/about-claude/models/overview"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "high",
+    "controls": {
+      "default_max_tokens": 4096,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "claude-fable-5-2": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/about-claude/models/overview"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "high",
+    "controls": {
+      "default_max_tokens": 4096,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "claude-haiku-4-5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/build-with-claude/extended-thinking"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 200000,
+    "max_output": 64000,
+    "thinking": { "supported": true, "enabled": true, "adaptive": false },
+    "thinking_mode": "switchable",
+    "controls": {
+      "default_max_tokens": 4096,
+      "default_thinking": false,
+      "thinking_on": { "budget": 1024 },
+      "budget_range": [1024, 63999],
+      "budget_below_max_tokens": true,
+      "temperature": "without_thinking",
+      "max_temperature": 1.0,
+      "tools": "supported"
+    }
+  },
+  "claude-haiku-4-5-20251001": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/build-with-claude/extended-thinking"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 200000,
+    "max_output": 64000,
+    "thinking": { "supported": true, "enabled": true, "adaptive": false },
+    "thinking_mode": "switchable",
+    "controls": {
+      "default_max_tokens": 4096,
+      "default_thinking": false,
+      "thinking_on": { "budget": 1024 },
+      "budget_range": [1024, 63999],
+      "budget_below_max_tokens": true,
+      "temperature": "without_thinking",
+      "max_temperature": 1.0,
+      "tools": "supported"
+    }
+  },
+  "claude-haiku-5-5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/build-with-claude/effort"],
+      "note": "Migrated from verified runvil-core profiles; thinking off fails at xhigh/max."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "medium",
+    "controls": {
+      "default_max_tokens": 4096,
+      "default_thinking": true,
+      "effort_when_off": false,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "claude-opus-4-5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/build-with-claude/extended-thinking"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 200000,
+    "max_output": 64000,
+    "thinking": { "supported": true, "enabled": true, "adaptive": false },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high"],
+    "default_effort": "high",
+    "controls": {
+      "default_max_tokens": 4096,
+      "default_thinking": false,
+      "thinking_on": { "budget": 1024 },
+      "budget_range": [1024, 63999],
+      "budget_below_max_tokens": true,
+      "effort_with_budget": true,
+      "effort_when_off": true,
+      "temperature": "without_thinking",
+      "max_temperature": 1.0,
+      "tools": "supported"
+    }
+  },
+  "claude-opus-4-5-20251101": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/build-with-claude/extended-thinking"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 200000,
+    "max_output": 64000,
+    "thinking": { "supported": true, "enabled": true, "adaptive": false },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high"],
+    "default_effort": "high",
+    "controls": {
+      "default_max_tokens": 4096,
+      "default_thinking": false,
+      "thinking_on": { "budget": 1024 },
+      "budget_range": [1024, 63999],
+      "budget_below_max_tokens": true,
+      "effort_with_budget": true,
+      "effort_when_off": true,
+      "temperature": "without_thinking",
+      "max_temperature": 1.0,
+      "tools": "supported"
+    }
+  },
+  "claude-opus-4-6": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/build-with-claude/effort"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking": { "supported": true, "enabled": true, "adaptive": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "max"],
+    "default_effort": "high",
+    "controls": {
+      "default_max_tokens": 4096,
+      "default_thinking": false,
+      "budget_range": [1024, 127999],
+      "budget_below_max_tokens": true,
+      "effort_with_budget": false,
+      "effort_when_off": true,
+      "temperature": "without_thinking",
+      "max_temperature": 1.0,
+      "tools": "supported"
+    }
+  },
+  "claude-opus-4-7": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/build-with-claude/effort"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "high",
+    "controls": {
+      "default_max_tokens": 4096,
+      "default_thinking": false,
+      "effort_when_off": true,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "claude-opus-4-8": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/build-with-claude/effort"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "high",
+    "controls": {
+      "default_max_tokens": 4096,
+      "default_thinking": false,
+      "effort_when_off": true,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "claude-opus-5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/build-with-claude/effort"],
+      "note": "Migrated from verified runvil-core profiles; thinking off fails at xhigh/max."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "high",
+    "controls": {
+      "default_max_tokens": 4096,
+      "default_thinking": true,
+      "effort_when_off": false,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "claude-opus-5-5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/about-claude/models/overview"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "medium",
+    "controls": {
+      "default_max_tokens": 4096,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "claude-opus-5-6": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/about-claude/models/overview"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "medium",
+    "controls": {
+      "default_max_tokens": 4096,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "claude-sonnet-4-5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/build-with-claude/extended-thinking"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 200000,
+    "max_output": 64000,
+    "thinking": { "supported": true, "enabled": true, "adaptive": false },
+    "thinking_mode": "switchable",
+    "controls": {
+      "default_max_tokens": 4096,
+      "default_thinking": false,
+      "thinking_on": { "budget": 1024 },
+      "budget_range": [1024, 63999],
+      "budget_below_max_tokens": true,
+      "temperature": "without_thinking",
+      "max_temperature": 1.0,
+      "tools": "supported"
+    }
+  },
+  "claude-sonnet-4-5-20250929": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/build-with-claude/extended-thinking"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 200000,
+    "max_output": 64000,
+    "thinking": { "supported": true, "enabled": true, "adaptive": false },
+    "thinking_mode": "switchable",
+    "controls": {
+      "default_max_tokens": 4096,
+      "default_thinking": false,
+      "thinking_on": { "budget": 1024 },
+      "budget_range": [1024, 63999],
+      "budget_below_max_tokens": true,
+      "temperature": "without_thinking",
+      "max_temperature": 1.0,
+      "tools": "supported"
+    }
+  },
+  "claude-sonnet-4-6": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/build-with-claude/effort"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking": { "supported": true, "enabled": true, "adaptive": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "max"],
+    "default_effort": "high",
+    "controls": {
+      "default_max_tokens": 4096,
+      "default_thinking": false,
+      "budget_range": [1024, 127999],
+      "budget_below_max_tokens": true,
+      "effort_with_budget": false,
+      "effort_when_off": true,
+      "temperature": "without_thinking",
+      "max_temperature": 1.0,
+      "tools": "supported"
+    }
+  },
+  "claude-sonnet-5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/build-with-claude/effort"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "high",
+    "controls": {
+      "default_max_tokens": 4096,
+      "default_thinking": true,
+      "effort_when_off": true,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "claude-sonnet-5-5": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/about-claude/models/overview"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "high",
+    "controls": {
+      "default_max_tokens": 4096,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  },
+  "claude-sonnet-5-6": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": ["https://platform.claude.com/docs/en/about-claude/models/overview"],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 1000000,
+    "max_output": 128000,
+    "thinking": { "supported": true, "adaptive": true },
+    "thinking_mode": "always",
+    "effort_levels": ["low", "medium", "high", "xhigh", "max"],
+    "default_effort": "medium",
+    "controls": {
+      "default_max_tokens": 4096,
+      "temperature": "unsupported",
+      "tools": "supported"
+    }
+  }
+}

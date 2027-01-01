@@ -5,6 +5,8 @@
 //! only the envelope, the single-request fetch, and the conservative base
 //! entry every dialect entry starts from.
 
+use std::collections::BTreeMap;
+
 use crate::sheet_types::{ModelEntry, ModelKind, Thinking};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -37,16 +39,19 @@ pub(super) async fn fetch_list<M: DeserializeOwned>(
 }
 
 /// The conservative base entry for one listed model: chat kind, every
-/// capability false, every optional field empty. Provider files overwrite
-/// the fields their endpoint actually reports; an IDs-only endpoint
-/// yields this entry unchanged. The id doubles as the display name.
+/// capability unknown (`None`), every optional field empty. Provider
+/// files overwrite the fields their endpoint actually reports; an
+/// IDs-only endpoint yields this entry unchanged. The id doubles as the
+/// display name.
 pub(super) fn base_entry(id: &str, created: Option<i64>) -> ModelEntry {
     ModelEntry {
         id: id.to_owned(),
         display_name: id.to_owned(),
+        description: None,
         family: String::new(),
         variant_of: None,
         variant: None,
+        aliases: Vec::new(),
         languages: Vec::new(),
         kind: ModelKind::Chat,
         released_at: created
@@ -54,18 +59,27 @@ pub(super) fn base_entry(id: &str, created: Option<i64>) -> ModelEntry {
             .map(OffsetDateTime::date),
         context_window: None,
         max_output: None,
-        images: false,
-        pdf_input: false,
-        video_input: false,
-        audio_input: false,
-        batch: false,
-        citations: false,
-        code_execution: false,
-        structured_outputs: false,
-        tool_calling: false,
+        images: None,
+        pdf_input: None,
+        video_input: None,
+        audio_input: None,
+        output_modalities: Vec::new(),
+        voices: Vec::new(),
+        batch: None,
+        citations: None,
+        code_execution: None,
+        structured_outputs: None,
+        tool_calling: None,
+        parallel_tool_calls: None,
+        supported_parameters: Vec::new(),
+        default_temperature: None,
+        max_temperature: None,
         thinking: Thinking::default(),
+        thinking_mode: None,
         effort_levels: Vec::new(),
         default_effort: None,
+        controls: None,
+        dialects: BTreeMap::new(),
         pricing: None,
         deprecation: None,
     }
@@ -85,18 +99,27 @@ mod tests {
             entry.display_name, "some-model",
             "the id doubles as the display name"
         );
+        assert_eq!(entry.description, None);
         assert_eq!(entry.kind, ModelKind::Chat);
         assert_eq!(entry.released_at, None, "no created, no release date");
         assert_eq!(entry.context_window, None);
         assert_eq!(entry.max_output, None);
-        assert!(!entry.images && !entry.pdf_input);
-        assert!(!entry.video_input && !entry.audio_input);
-        assert!(!entry.batch && !entry.citations && !entry.code_execution);
-        assert!(!entry.structured_outputs && !entry.tool_calling);
-        assert!(!entry.thinking.supported);
-        assert!(!entry.thinking.enabled && !entry.thinking.adaptive);
+        assert_eq!(entry.images, None);
+        assert_eq!(entry.pdf_input, None);
+        assert_eq!(entry.video_input, None);
+        assert_eq!(entry.audio_input, None);
+        assert_eq!(entry.batch, None);
+        assert_eq!(entry.citations, None);
+        assert_eq!(entry.code_execution, None);
+        assert_eq!(entry.structured_outputs, None);
+        assert_eq!(entry.tool_calling, None);
+        assert_eq!(entry.thinking.supported, None);
+        assert_eq!(entry.thinking.enabled, None);
+        assert_eq!(entry.thinking.adaptive, None);
         assert!(entry.effort_levels.is_empty());
         assert_eq!(entry.default_effort, None);
+        assert!(entry.controls.is_none());
+        assert!(entry.dialects.is_empty());
         assert!(entry.pricing.is_none());
         assert!(entry.deprecation.is_none());
     }

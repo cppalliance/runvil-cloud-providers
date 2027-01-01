@@ -66,6 +66,7 @@ pub(crate) async fn fetch(
 struct WireModel {
     model_id: String,
     name: Option<String>,
+    description: Option<String>,
     can_do_text_to_speech: Option<bool>,
     #[serde(default)]
     languages: Vec<WireLanguage>,
@@ -84,6 +85,12 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
     if let Some(name) = &model.name {
         entry.display_name.clone_from(name);
     }
+    entry.description = model
+        .description
+        .as_deref()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(str::to_owned);
     entry.kind = if model.can_do_text_to_speech.unwrap_or(false) {
         ModelKind::Speech
     } else {
@@ -219,7 +226,8 @@ mod tests {
             "the id doubles as the display name"
         );
         assert_eq!(entry.kind, ModelKind::Transcription);
-        assert!(!entry.images && !entry.tool_calling);
+        assert_eq!(entry.images, None);
+        assert_eq!(entry.tool_calling, None);
         assert!(
             entry.languages.is_empty(),
             "absent languages default to empty"

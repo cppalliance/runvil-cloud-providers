@@ -1,0 +1,4 @@
+max_concurrency = 4
+
+[plugins]
+enable = ["web"]

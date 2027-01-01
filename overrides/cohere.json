@@ -1,0 +1,48 @@
+{
+  "command-a-plus-05-2026": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": [
+        "https://docs.cohere.com/docs/compatibility-api",
+        "https://docs.cohere.com/docs/command-a-plus"
+      ],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 436000,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["high"],
+    "default_effort": "high",
+    "controls": {
+      "default_thinking": true,
+      "thinking_on": "default_effort",
+      "temperature": "supported",
+      "tools": "supported"
+    }
+  },
+  "command-a-reasoning-08-2025": {
+    "provenance": {
+      "source": "manual",
+      "reviewed_at": "2026-12-24",
+      "urls": [
+        "https://docs.cohere.com/docs/compatibility-api",
+        "https://docs.cohere.com/docs/reasoning"
+      ],
+      "note": "Migrated from verified runvil-core profiles."
+    },
+    "context_window": 288768,
+    "tool_calling": true,
+    "thinking": { "supported": true },
+    "thinking_mode": "switchable",
+    "effort_levels": ["high"],
+    "default_effort": "high",
+    "controls": {
+      "default_thinking": true,
+      "thinking_on": "default_effort",
+      "temperature": "supported",
+      "tools": "supported"
+    }
+  }
+}

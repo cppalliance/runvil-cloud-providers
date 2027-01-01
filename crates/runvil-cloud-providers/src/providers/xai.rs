@@ -58,12 +58,13 @@ pub(crate) async fn fetch(
 }
 
 /// One model as the wire reports it: the OpenAI shape plus xAI's
-/// extensions. `aliases` parses but is dropped - the sheet schema has no
-/// aliases field.
+/// extensions (`aliases`, `context_length`, and per-token pricing).
 #[derive(Debug, Deserialize)]
 struct WireModel {
     id: String,
     created: Option<i64>,
+    #[serde(default)]
+    aliases: Vec<String>,
     context_length: Option<u32>,
     prompt_text_token_price: Option<f64>,
     completion_text_token_price: Option<f64>,
@@ -72,6 +73,7 @@ struct WireModel {
 /// Normalizes one wire model into a sheet entry.
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.id, model.created);
+    entry.aliases.clone_from(&model.aliases);
     entry.context_window = model.context_length;
     entry.pricing = pricing(model);
     entry
@@ -90,6 +92,8 @@ fn pricing(model: &WireModel) -> Option<Pricing> {
         currency: "USD".to_owned(),
         prompt_per_mtok: usd_per_mtok(model.prompt_text_token_price?),
         completion_per_mtok: usd_per_mtok(model.completion_text_token_price?),
+        cache_read_per_mtok: None,
+        cache_write_per_mtok: None,
     })
 }
 
@@ -203,13 +207,11 @@ mod tests {
     }
 
     #[test]
-    fn aliases_are_tolerated_and_dropped() {
+    fn aliases_map_to_entry() {
         let entries = entries(LIST);
-        assert_eq!(
-            entries.len(),
-            2,
-            "the aliases extension must not break parsing"
-        );
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0].aliases, ["grok-4-latest"]);
+        assert!(entries[1].aliases.is_empty());
     }
 
     #[test]
@@ -217,6 +219,7 @@ mod tests {
         let half = WireModel {
             id: "m".to_owned(),
             created: None,
+            aliases: Vec::new(),
             context_length: None,
             prompt_text_token_price: Some(30000.0),
             completion_text_token_price: None,
