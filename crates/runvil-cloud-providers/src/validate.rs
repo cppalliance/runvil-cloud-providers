@@ -103,7 +103,7 @@ mod tests {
     use super::{check_json, report};
 
     const MINIMAL: &str = r#"{
-  "schema_version": 2,
+  "schema_version": 3,
   "generated_at": "2026-10-31T00:00:00Z",
   "providers": {
     "anthropic": {
@@ -130,7 +130,7 @@ mod tests {
 
     #[test]
     fn a_wrong_schema_version_is_reported_at_its_pointer() {
-        let corrupted = MINIMAL.replace("\"schema_version\": 2", "\"schema_version\": 99");
+        let corrupted = MINIMAL.replace("\"schema_version\": 3", "\"schema_version\": 99");
         let violations = check_json(&corrupted).expect("the embedded schema must compile");
         let pointers: Vec<&str> = violations.iter().map(|v| v.pointer.as_str()).collect();
         assert!(
@@ -170,10 +170,8 @@ mod tests {
           "released_at": null,
           "context_window": null,
           "max_output": null,
-          "images": false,
-          "pdf_input": false,
-          "video_input": false,
-          "audio_input": false,
+          "input": { "text": true, "image": false, "audio": false, "video": false, "pdf": false },
+          "output": { "text": true },
           "batch": false,
           "citations": false,
           "code_execution": false,
@@ -204,7 +202,7 @@ mod tests {
 
     #[test]
     fn the_report_renders_one_line_per_violation() {
-        let corrupted = MINIMAL.replace("\"schema_version\": 2", "\"schema_version\": 99");
+        let corrupted = MINIMAL.replace("\"schema_version\": 3", "\"schema_version\": 99");
         let violations = check_json(&corrupted).expect("the embedded schema must compile");
         let text = report(&violations);
         assert_eq!(text.lines().count(), violations.len(), "{text}");

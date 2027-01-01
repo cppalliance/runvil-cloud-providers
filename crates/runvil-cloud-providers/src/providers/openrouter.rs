@@ -155,9 +155,10 @@ pub(crate) fn apply_taxonomy(entries: &mut [ModelEntry]) {
 /// Normalizes one wire model into a sheet entry.
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.id, model.created);
-    if let Some(name) = &model.name {
-        entry.display_name.clone_from(name);
-    }
+    entry.display_name = model.name.as_deref().map_or_else(
+        || crate::display_name::synthesize(PROVIDER.name, &model.id),
+        crate::display_name::clean_openrouter,
+    );
     entry.description = model
         .description
         .as_deref()
@@ -166,14 +167,11 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
         .map(str::to_owned);
     if let Some(arch) = &model.architecture {
         if let Some(inputs) = arch.input_modalities.as_deref() {
-            entry.images = Some(inputs.iter().any(|m| m == "image"));
-            entry.pdf_input = Some(inputs.iter().any(|m| m == "file" || m == "pdf"));
-            entry.video_input = Some(inputs.iter().any(|m| m == "video"));
-            entry.audio_input = Some(inputs.iter().any(|m| m == "audio"));
+            entry.input = super::openai_shape::input_modalities_from_list(inputs);
         }
         if let Some(outputs) = arch.output_modalities.as_deref() {
             entry.kind = model_kind(outputs);
-            entry.output_modalities = outputs.to_vec();
+            entry.output = super::openai_shape::output_modalities_from_list(outputs);
         }
     }
     entry.context_window = model.context_length;
@@ -335,7 +333,7 @@ mod tests {
     fn chat_model_maps_limits_modalities_parameters_and_usd_pricing() {
         let entry = &entries()[0];
         assert_eq!(entry.id, "openai/gpt-5.2");
-        assert_eq!(entry.display_name, "OpenAI: GPT-5.2");
+        assert_eq!(entry.display_name, "GPT-5.2");
         assert_eq!(
             entry.description.as_deref(),
             Some("Flagship multimodal model.")
@@ -347,11 +345,12 @@ mod tests {
         );
         assert_eq!(entry.context_window, Some(400_000));
         assert_eq!(entry.max_output, Some(128_000));
-        assert_eq!(entry.images, Some(true));
-        assert_eq!(entry.pdf_input, Some(true));
-        assert_eq!(entry.video_input, Some(false));
-        assert_eq!(entry.audio_input, Some(false));
-        assert_eq!(entry.output_modalities, ["text"]);
+        assert_eq!(entry.input.image, Some(true));
+        assert_eq!(entry.input.pdf, Some(true));
+        assert_eq!(entry.input.video, Some(false));
+        assert_eq!(entry.input.audio, Some(false));
+        assert_eq!(entry.output.text, Some(true));
+        assert_eq!(entry.output.image, Some(false));
         assert_eq!(entry.tool_calling, Some(true));
         assert_eq!(entry.structured_outputs, Some(true));
         assert_eq!(entry.thinking.supported, Some(true));
@@ -385,8 +384,8 @@ mod tests {
     fn output_modalities_map_the_kind() {
         let entry = &entries()[1];
         assert_eq!(entry.kind, ModelKind::Embedding);
-        assert_eq!(entry.output_modalities, ["embeddings"]);
-        assert_eq!(entry.images, Some(false));
+        assert_eq!(entry.output.embedding, Some(true));
+        assert_eq!(entry.input.image, Some(false));
         assert_eq!(entry.tool_calling, Some(false));
         assert_eq!(entry.structured_outputs, Some(false));
         assert_eq!(entry.thinking.supported, None);
@@ -401,8 +400,8 @@ mod tests {
     #[test]
     fn expiration_date_maps_to_deprecation() {
         let entry = &entries()[2];
-        assert_eq!(entry.video_input, Some(true));
-        assert_eq!(entry.audio_input, Some(true));
+        assert_eq!(entry.input.video, Some(true));
+        assert_eq!(entry.input.audio, Some(true));
         assert_eq!(entry.tool_calling, Some(true));
         assert_eq!(entry.structured_outputs, Some(false));
         let deprecation = entry
@@ -433,16 +432,16 @@ mod tests {
         )
         .expect("fixture must parse");
         let entry = normalize_model(&page.data[0]);
-        assert_eq!(entry.display_name, "acme/legacy-model");
+        assert_eq!(entry.display_name, "Legacy Model");
         assert_eq!(entry.description, None);
         assert_eq!(entry.kind, ModelKind::Chat);
         assert_eq!(entry.context_window, None);
         assert_eq!(entry.max_output, None);
         assert_eq!(entry.released_at, None);
-        assert_eq!(entry.images, None);
-        assert_eq!(entry.pdf_input, None);
-        assert_eq!(entry.video_input, None);
-        assert_eq!(entry.audio_input, None);
+        assert_eq!(entry.input.image, None);
+        assert_eq!(entry.input.pdf, None);
+        assert_eq!(entry.input.video, None);
+        assert_eq!(entry.input.audio, None);
         assert_eq!(entry.tool_calling, None);
         assert_eq!(entry.structured_outputs, None);
         assert_eq!(entry.thinking.supported, None);

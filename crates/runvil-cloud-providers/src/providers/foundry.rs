@@ -194,13 +194,10 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
     entry.context_window = text_limits.and_then(|limits| limits.input_context_window);
     entry.max_output = text_limits.and_then(|limits| limits.max_output_tokens);
     if let Some(inputs) = limits.and_then(|l| l.supported_input_modalities.as_deref()) {
-        entry.images = Some(inputs.iter().any(|modality| modality == "image"));
-        entry.pdf_input = Some(inputs.iter().any(|modality| modality == "pdf"));
-        entry.video_input = Some(inputs.iter().any(|modality| modality == "video"));
-        entry.audio_input = Some(inputs.iter().any(|modality| modality == "audio"));
+        entry.input = super::openai_shape::input_modalities_from_list(inputs);
     }
     if let Some(out) = limits.and_then(|l| l.supported_output_modalities.as_deref()) {
-        entry.output_modalities = out.to_vec();
+        entry.output = super::openai_shape::output_modalities_from_list(out);
     }
     if let Some(capabilities) = model.model_capabilities.as_deref() {
         entry.tool_calling = Some(capabilities.iter().any(|label| label == "tool-calling"));
@@ -379,11 +376,11 @@ mod tests {
         );
         assert_eq!(entry.context_window, Some(1_000_000));
         assert_eq!(entry.max_output, Some(128_000));
-        assert_eq!(entry.images, Some(true));
-        assert_eq!(entry.pdf_input, Some(false));
-        assert_eq!(entry.video_input, Some(false));
-        assert_eq!(entry.audio_input, Some(false));
-        assert_eq!(entry.output_modalities, ["text"]);
+        assert_eq!(entry.input.image, Some(true));
+        assert_eq!(entry.input.pdf, Some(false));
+        assert_eq!(entry.input.video, Some(false));
+        assert_eq!(entry.input.audio, Some(false));
+        assert_eq!(entry.output.text, Some(true));
         assert_eq!(entry.tool_calling, Some(true));
         assert_eq!(entry.thinking.supported, Some(true));
         assert_eq!(entry.thinking.enabled, None);
@@ -415,7 +412,7 @@ mod tests {
     fn image_card_maps_its_kind_and_ignores_a_blank_retirement_date() {
         let entry = &entries()[2];
         assert_eq!(entry.kind, ModelKind::Image);
-        assert_eq!(entry.images, Some(true));
+        assert_eq!(entry.input.image, Some(true));
         assert_eq!(entry.context_window, None);
         assert_eq!(entry.family, "black forest labs");
         assert!(entry.deprecation.is_none());

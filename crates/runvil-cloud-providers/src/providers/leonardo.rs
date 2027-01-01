@@ -82,9 +82,10 @@ struct WireModel {
 /// so the entry is the conservative base with the image kind.
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.id, None);
-    if let Some(name) = &model.name {
-        entry.display_name.clone_from(name);
-    }
+    entry.display_name = model
+        .name
+        .clone()
+        .unwrap_or_else(|| crate::display_name::synthesize(PROVIDER.name, &model.id));
     entry.description = model
         .description
         .as_deref()

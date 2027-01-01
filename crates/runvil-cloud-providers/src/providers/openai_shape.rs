@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::sheet_types::{ModelEntry, ModelKind, Thinking};
+use crate::sheet_types::{InputModalities, ModelEntry, ModelKind, OutputModalities, Thinking};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use time::OffsetDateTime;
@@ -59,11 +59,8 @@ pub(super) fn base_entry(id: &str, created: Option<i64>) -> ModelEntry {
             .map(OffsetDateTime::date),
         context_window: None,
         max_output: None,
-        images: None,
-        pdf_input: None,
-        video_input: None,
-        audio_input: None,
-        output_modalities: Vec::new(),
+        input: InputModalities::default(),
+        output: OutputModalities::default(),
         voices: Vec::new(),
         batch: None,
         citations: None,
@@ -82,6 +79,43 @@ pub(super) fn base_entry(id: &str, created: Option<i64>) -> ModelEntry {
         dialects: BTreeMap::new(),
         pricing: None,
         deprecation: None,
+    }
+}
+
+/// Maps a provider's reported input modality list (case-insensitively) into
+/// canonical three-state [`InputModalities`]. Call only when the provider
+/// actually reported an input-modality list.
+pub(super) fn input_modalities_from_list(inputs: &[String]) -> InputModalities {
+    let has = |names: &[&str]| {
+        inputs
+            .iter()
+            .any(|m| names.iter().any(|name| m.eq_ignore_ascii_case(name)))
+    };
+    InputModalities {
+        text: Some(has(&["text"])),
+        image: Some(has(&["image"])),
+        audio: Some(has(&["audio"])),
+        video: Some(has(&["video"])),
+        pdf: Some(has(&["pdf", "file", "document"])),
+    }
+}
+
+/// Maps a provider's reported output modality list (case-insensitively) into
+/// canonical three-state [`OutputModalities`]. Vendor wire quirks
+/// (`"embeddings"`, `"SPEECH"`) normalize here at the provider boundary.
+pub(super) fn output_modalities_from_list(outputs: &[String]) -> OutputModalities {
+    let has = |names: &[&str]| {
+        outputs
+            .iter()
+            .any(|m| names.iter().any(|name| m.eq_ignore_ascii_case(name)))
+    };
+    OutputModalities {
+        text: Some(has(&["text"])),
+        image: Some(has(&["image"])),
+        audio: Some(has(&["audio", "speech"])),
+        video: Some(has(&["video"])),
+        embedding: Some(has(&["embedding", "embeddings"])),
+        file: Some(has(&["file"])),
     }
 }
 
@@ -104,10 +138,8 @@ mod tests {
         assert_eq!(entry.released_at, None, "no created, no release date");
         assert_eq!(entry.context_window, None);
         assert_eq!(entry.max_output, None);
-        assert_eq!(entry.images, None);
-        assert_eq!(entry.pdf_input, None);
-        assert_eq!(entry.video_input, None);
-        assert_eq!(entry.audio_input, None);
+        assert_eq!(entry.input, InputModalities::default());
+        assert_eq!(entry.output, OutputModalities::default());
         assert_eq!(entry.batch, None);
         assert_eq!(entry.citations, None);
         assert_eq!(entry.code_execution, None);

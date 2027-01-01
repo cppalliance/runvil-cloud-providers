@@ -17,7 +17,7 @@ use time::{Date, OffsetDateTime};
 /// The sheet schema version this writer stamps: readers gate on it. Bump
 /// only on removals and renames; additive fields are marked
 /// `#[serde(default)]` so a lagging reader survives them.
-pub const ACCEPTED_SHEET_SCHEMA_VERSION: u32 = 2;
+pub const ACCEPTED_SHEET_SCHEMA_VERSION: u32 = 3;
 
 /// The schema of `Sheet::generated_at`: one RFC 3339 instant, the shape
 /// `time::serde::rfc3339` writes.
@@ -60,7 +60,7 @@ fn deprecation_date_schema(_: &mut SchemaGenerator) -> Schema {
 pub struct Sheet {
     /// Bumped on breaking change. Additive fields are marked
     /// `#[serde(default)]`; the bump is reserved for removals and renames.
-    #[schemars(extend("const" = 2))]
+    #[schemars(extend("const" = 3))]
     pub schema_version: u32,
     /// RFC 3339; always this run's time.
     #[serde(with = "time::serde::rfc3339")]
@@ -187,17 +187,12 @@ pub struct ModelEntry {
     /// Optional maximum completion tokens.
     pub max_output: Option<u32>,
     // Modalities.
-    /// Accepts image input, when known.
-    pub images: Option<bool>,
-    /// Accepts PDF/document input, when known.
-    pub pdf_input: Option<bool>,
-    /// Accepts video input, when known.
-    pub video_input: Option<bool>,
-    /// Accepts audio input, when known.
-    pub audio_input: Option<bool>,
-    /// Output modalities reported by the provider (e.g. `["text", "image"]`).
+    /// Input modalities accepted by the model.
     #[serde(default)]
-    pub output_modalities: Vec<String>,
+    pub input: InputModalities,
+    /// Output modalities produced by the model.
+    #[serde(default)]
+    pub output: OutputModalities,
     /// Speech synthesis voices advertised by the provider.
     #[serde(default)]
     pub voices: Vec<String>,
@@ -244,6 +239,110 @@ pub struct ModelEntry {
     pub pricing: Option<Pricing>,
     /// Sunset information, when the provider reports it.
     pub deprecation: Option<Deprecation>,
+}
+
+/// Input modalities a model accepts. Every field is `Option<bool>` so
+/// unreported provider metadata stays `null` (unknown) rather than
+/// collapsing to `false` (confirmed unsupported).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, JsonSchema, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct InputModalities {
+    /// Accepts text input, when known.
+    pub text: Option<bool>,
+    /// Accepts image input (vision), when known.
+    pub image: Option<bool>,
+    /// Accepts audio/speech input, when known.
+    pub audio: Option<bool>,
+    /// Accepts video input, when known.
+    pub video: Option<bool>,
+    /// Accepts native PDF/document input, when known.
+    pub pdf: Option<bool>,
+}
+
+impl InputModalities {
+    /// Returns whether every field is unset (`None`).
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.text.is_none()
+            && self.image.is_none()
+            && self.audio.is_none()
+            && self.video.is_none()
+            && self.pdf.is_none()
+    }
+
+    /// Patches `target` in place with every non-`None` field on `self`.
+    pub fn apply_to(&self, target: &mut Self) {
+        if let Some(v) = self.text {
+            target.text = Some(v);
+        }
+        if let Some(v) = self.image {
+            target.image = Some(v);
+        }
+        if let Some(v) = self.audio {
+            target.audio = Some(v);
+        }
+        if let Some(v) = self.video {
+            target.video = Some(v);
+        }
+        if let Some(v) = self.pdf {
+            target.pdf = Some(v);
+        }
+    }
+}
+
+/// Output modalities a model produces. Every field is `Option<bool>` so
+/// unreported provider metadata stays `null` (unknown) rather than
+/// collapsing to `false` (confirmed unsupported).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, JsonSchema, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct OutputModalities {
+    /// Generates text output, when known.
+    pub text: Option<bool>,
+    /// Generates image output, when known.
+    pub image: Option<bool>,
+    /// Generates audio/TTS output, when known.
+    pub audio: Option<bool>,
+    /// Generates video output, when known.
+    pub video: Option<bool>,
+    /// Produces dense vector embeddings, when known.
+    pub embedding: Option<bool>,
+    /// Produces generated file artifacts, when known.
+    pub file: Option<bool>,
+}
+
+impl OutputModalities {
+    /// Returns whether every field is unset (`None`).
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.text.is_none()
+            && self.image.is_none()
+            && self.audio.is_none()
+            && self.video.is_none()
+            && self.embedding.is_none()
+            && self.file.is_none()
+    }
+
+    /// Patches `target` in place with every non-`None` field on `self`.
+    pub fn apply_to(&self, target: &mut Self) {
+        if let Some(v) = self.text {
+            target.text = Some(v);
+        }
+        if let Some(v) = self.image {
+            target.image = Some(v);
+        }
+        if let Some(v) = self.audio {
+            target.audio = Some(v);
+        }
+        if let Some(v) = self.video {
+            target.video = Some(v);
+        }
+        if let Some(v) = self.embedding {
+            target.embedding = Some(v);
+        }
+        if let Some(v) = self.file {
+            target.file = Some(v);
+        }
+    }
 }
 
 /// The workload a model serves: chat completions, embeddings,

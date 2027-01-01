@@ -65,7 +65,9 @@ struct WireModel {
 /// Normalizes one wire model: the endpoint is IDs-only, so the entry is
 /// the conservative base.
 fn normalize_model(model: &WireModel) -> ModelEntry {
-    base_entry(&model.id, model.created)
+    let mut entry = base_entry(&model.id, model.created);
+    entry.display_name = crate::display_name::synthesize(PROVIDER.name, &model.id);
+    entry
 }
 
 /// The entry's family: the `step-<version>` prefix for the numbered
@@ -130,10 +132,10 @@ mod tests {
         assert_eq!(entries.len(), 3, "all listed models normalize");
         let entry = &entries[0];
         assert_eq!(entry.id, "step-3.7-flash");
-        assert_eq!(entry.display_name, "step-3.7-flash");
+        assert_eq!(entry.display_name, "Step 3.7 Flash");
         assert_eq!(entry.context_window, None, "IDs-only providers omit limits");
         assert_eq!(entry.max_output, None);
-        assert_eq!(entry.images, None);
+        assert_eq!(entry.input.image, None);
         assert_eq!(entry.tool_calling, None);
         assert_eq!(entry.thinking.supported, None);
         assert!(entry.pricing.is_none());
@@ -147,7 +149,7 @@ mod tests {
         let entry = normalize_model(&page.data[2]);
         assert_eq!(entry.id, "step-1o-turbo-vision");
         assert_eq!(
-            entry.images, None,
+            entry.input.image, None,
             "the `-vision` id suffix is not a reported field and must not set images"
         );
     }

@@ -91,9 +91,10 @@ struct WireLanguage {
 /// the wire's language codes.
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.id, None);
-    if let Some(name) = &model.name {
-        entry.display_name.clone_from(name);
-    }
+    entry.display_name = model
+        .name
+        .clone()
+        .unwrap_or_else(|| crate::display_name::synthesize(PROVIDER.name, &model.id));
     if let Some(alias) = model
         .aliased_model_id
         .as_deref()
@@ -202,8 +203,8 @@ mod tests {
         let entry = &entries()[1];
         assert_eq!(entry.id, "stt-rt-v4");
         assert_eq!(
-            entry.display_name, "stt-rt-v4",
-            "a null name falls back to the id"
+            entry.display_name, "STT RT V4",
+            "a null name synthesizes from the id"
         );
         assert_eq!(entry.aliases, ["stt-rt-v5"]);
     }

@@ -64,7 +64,9 @@ struct WireModel {
 /// Normalizes one wire model: the endpoint is IDs-only, so the entry is
 /// the conservative base.
 fn normalize_model(model: &WireModel) -> ModelEntry {
-    base_entry(&model.id, model.created)
+    let mut entry = base_entry(&model.id, model.created);
+    entry.display_name = crate::display_name::synthesize(PROVIDER.name, &model.id);
+    entry
 }
 
 /// The entry's family: `MiniMax-<line>` for the flagship-prefixed ids
@@ -135,11 +137,11 @@ mod tests {
         assert_eq!(entries.len(), 3, "all listed models normalize");
         let entry = &entries[0];
         assert_eq!(entry.id, "MiniMax-M3");
-        assert_eq!(entry.display_name, "MiniMax-M3");
+        assert_eq!(entry.display_name, "MiniMax M3");
         assert_eq!(entry.kind, crate::sheet_types::ModelKind::Chat);
         assert_eq!(entry.context_window, None, "IDs-only providers omit limits");
         assert_eq!(entry.max_output, None);
-        assert_eq!(entry.images, None);
+        assert_eq!(entry.input.image, None);
         assert_eq!(entry.tool_calling, None);
         assert_eq!(entry.thinking.supported, None);
         assert!(entry.pricing.is_none());

@@ -38,11 +38,8 @@ local ALLOWED_TOP_KEYS = {
   released_at = true,
   context_window = true,
   max_output = true,
-  images = true,
-  pdf_input = true,
-  video_input = true,
-  audio_input = true,
-  output_modalities = true,
+  input = true,
+  output = true,
   voices = true,
   batch = true,
   citations = true,
@@ -79,6 +76,8 @@ local ALLOWED_CONTROL_KEYS = {
   tools = true,
 }
 local ALLOWED_THINKING_KEYS = { supported = true, enabled = true, adaptive = true }
+local ALLOWED_INPUT_KEYS = { text = true, image = true, audio = true, video = true, pdf = true }
+local ALLOWED_OUTPUT_KEYS = { text = true, image = true, audio = true, video = true, embedding = true, file = true }
 local ALLOWED_DIALECT_KEYS = {
   context_window = true, max_output = true, thinking_mode = true,
   effort_levels = true, default_effort = true, controls = true,
@@ -171,7 +170,7 @@ local function validate_override(override)
       return "unknown override field: " .. tostring(k)
     end
     if k ~= "provenance" and v ~= nil then
-      if k == "thinking" or k == "controls" then
+      if k == "thinking" or k == "controls" or k == "input" or k == "output" then
         if has_any_entry(v) then meta_count = meta_count + 1 end
       elseif k == "dialects" then
         if type(v) == "table" then
@@ -198,6 +197,32 @@ local function validate_override(override)
   end
   if override.thinking_mode ~= nil and not VALID_THINKING_MODES[override.thinking_mode] then
     return "override.thinking_mode must be never, always, or switchable"
+  end
+  if override.input ~= nil then
+    if type(override.input) ~= "table" then
+      return "override.input must be an object"
+    end
+    for k, v in pairs(override.input) do
+      if not ALLOWED_INPUT_KEYS[k] then
+        return "override.input." .. tostring(k) .. " is not allowed"
+      end
+      if type(v) ~= "boolean" then
+        return "override.input." .. k .. " must be a boolean"
+      end
+    end
+  end
+  if override.output ~= nil then
+    if type(override.output) ~= "table" then
+      return "override.output must be an object"
+    end
+    for k, v in pairs(override.output) do
+      if not ALLOWED_OUTPUT_KEYS[k] then
+        return "override.output." .. tostring(k) .. " is not allowed"
+      end
+      if type(v) ~= "boolean" then
+        return "override.output." .. k .. " must be a boolean"
+      end
+    end
   end
   if override.thinking ~= nil then
     if type(override.thinking) ~= "table" then
@@ -299,12 +324,12 @@ Follow these rules strictly:
 5. Follow `schema/override.schema.json` exactly:
    - `provenance`: `{ "source": "researched", "reviewed_at": "YYYY-MM-DD", "urls": ["https://..."], "note": "..." }`
    - Limits: `context_window`, `max_output`, `released_at` (`YYYY-MM-DD`), `kind` (`chat` | `embedding` | `classifier` | `speech` | `transcription` | `image` | `video`)
-   - Modalities: `images`, `pdf_input`, `video_input`, `audio_input` (booleans), `output_modalities` (string array), `voices` (string array)
+   - Modalities: `input` (`{ text?, image?, audio?, video?, pdf? }`), `output` (`{ text?, image?, audio?, video?, embedding?, file? }`), `voices` (string array)
    - Capabilities: `batch`, `citations`, `code_execution`, `structured_outputs`, `tool_calling`, `parallel_tool_calls`, `default_temperature`, `max_temperature`
    - Reasoning: `thinking` (`{ supported?, enabled?, adaptive? }`), `thinking_mode` (`never` | `always` | `switchable`), `effort_levels` (ascending active levels only, excluding `off`/`none`), `default_effort`
    - Controls: `controls` (`context_kind`: `shared` | `independent`, `max_input`, `default_max_tokens`, `default_thinking`, `thinking_on`: `enabled` | `default_effort` | `{ "budget": N }`, `budget_range`: `[min, max]`, `budget_below_max_tokens`, `effort_with_budget`, `effort_when_off`, `temperature` / `tools`: `unknown` | `supported` | `without_thinking` | `unsupported`, `max_temperature`)
    - Dialect differences: `dialects` (e.g. `{ "openai-responses": { "controls": { "tools": "supported" } } }`)
-   - Commercial/lifecycle: `pricing` (`currency`, `prompt_per_mtok`, `completion_per_mtok`, optional `cache_read_per_mtok`, `cache_write_per_mtok`), `deprecation` (`status`, `date`, `replacement`)
+   - Commercial/lifecycle: `pricing` (`currency`, `prompt_per_mtok`, `completion_per_mtok`, optional `cache_read_per_mtok`, `cache_write_per_mtok`), `deprecation` (`status`, `date`, `replacement` - note any automatic server-side rerouting in `provenance.note`)
 6. When finished, call `submit_override` with your `override` object and `pr_summary` Markdown.
 
 ```lua

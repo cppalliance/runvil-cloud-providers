@@ -242,11 +242,17 @@ mod tests {
             released_at: None,
             context_window: Some(200_000),
             max_output: Some(8_192),
-            images: Some(false),
-            pdf_input: Some(false),
-            video_input: Some(false),
-            audio_input: Some(false),
-            output_modalities: Vec::new(),
+            input: crate::sheet_types::InputModalities {
+                text: Some(true),
+                image: Some(false),
+                audio: Some(false),
+                video: Some(false),
+                pdf: Some(false),
+            },
+            output: crate::sheet_types::OutputModalities {
+                text: Some(true),
+                ..crate::sheet_types::OutputModalities::default()
+            },
             voices: Vec::new(),
             batch: Some(false),
             citations: Some(false),

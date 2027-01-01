@@ -45,12 +45,14 @@
   "deepseek-v4-flash-vision-exp": {
     "provenance": {
       "source": "manual",
-      "reviewed_at": "2026-12-24",
+      "reviewed_at": "2027-01-01",
       "urls": ["https://api-docs.deepseek.com/guides/thinking_mode"],
-      "note": "Migrated from verified runvil-core profiles."
+      "note": "Migrated from verified runvil-core profiles; experimental vision variant."
     },
     "context_window": 1048576,
     "max_output": 393216,
+    "input": { "text": true, "image": true, "audio": false, "video": false, "pdf": false },
+    "output": { "text": true, "image": false, "audio": false, "video": false, "embedding": false },
     "tool_calling": true,
     "thinking": { "supported": true },
     "thinking_mode": "switchable",

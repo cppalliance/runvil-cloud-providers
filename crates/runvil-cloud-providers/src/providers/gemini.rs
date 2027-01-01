@@ -170,9 +170,10 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
     let methods = &model.supported_generation_methods;
     let generates = methods.iter().any(|m| m == "generateContent");
     let mut entry = base_entry(id, None);
-    if let Some(display_name) = &model.display_name {
-        entry.display_name.clone_from(display_name);
-    }
+    entry.display_name = model
+        .display_name
+        .clone()
+        .unwrap_or_else(|| crate::display_name::synthesize(PROVIDER.name, id));
     entry.description = model
         .description
         .as_deref()
@@ -297,10 +298,10 @@ mod tests {
         assert_eq!(entry.thinking.supported, Some(true));
         assert_eq!(entry.thinking.enabled, None);
         assert_eq!(entry.thinking.adaptive, None);
-        assert_eq!(entry.images, None);
-        assert_eq!(entry.pdf_input, None);
-        assert_eq!(entry.video_input, None);
-        assert_eq!(entry.audio_input, None);
+        assert_eq!(entry.input.image, None);
+        assert_eq!(entry.input.pdf, None);
+        assert_eq!(entry.input.video, None);
+        assert_eq!(entry.input.audio, None);
         assert_eq!(entry.citations, None);
         assert_eq!(entry.code_execution, None);
         assert_eq!(entry.structured_outputs, None);
@@ -341,8 +342,8 @@ mod tests {
             }"#,
         );
         assert_eq!(
-            entry.display_name, "gemini-legacy",
-            "a missing displayName falls back to the stripped id"
+            entry.display_name, "Gemini Legacy",
+            "a missing displayName synthesizes from the stripped id"
         );
         assert_eq!(entry.description, None);
         assert_eq!(entry.context_window, None);

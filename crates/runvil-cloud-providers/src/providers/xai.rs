@@ -73,6 +73,7 @@ struct WireModel {
 /// Normalizes one wire model into a sheet entry.
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.id, model.created);
+    entry.display_name = crate::display_name::synthesize(PROVIDER.name, &model.id);
     entry.aliases.clone_from(&model.aliases);
     entry.context_window = model.context_length;
     entry.pricing = pricing(model);

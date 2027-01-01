@@ -68,10 +68,11 @@ struct WireModel {
 /// Normalizes one wire model into a sheet entry.
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.id, model.created);
+    entry.display_name = crate::display_name::synthesize(PROVIDER.name, &model.id);
     entry.kind = kind_of(&model.id);
     entry.context_window = model.context_length;
-    entry.images = model.supports_image_input;
-    entry.video_input = model.supports_video_input;
+    entry.input.image = model.supports_image_input;
+    entry.input.video = model.supports_video_input;
     entry.thinking.supported = model.supports_reasoning;
     entry
 }
@@ -175,8 +176,8 @@ mod tests {
             Some(262_144),
             "context_length maps to context_window"
         );
-        assert_eq!(entry.images, Some(true));
-        assert_eq!(entry.video_input, Some(true));
+        assert_eq!(entry.input.image, Some(true));
+        assert_eq!(entry.input.video, Some(true));
         assert_eq!(entry.thinking.supported, Some(true));
         assert_eq!(entry.thinking.enabled, None);
         assert_eq!(entry.thinking.adaptive, None);
@@ -188,8 +189,8 @@ mod tests {
         let entry = &entries[1];
         assert_eq!(entry.id, "kimi-k2-instruct");
         assert_eq!(entry.context_window, Some(131_072));
-        assert_eq!(entry.images, Some(false));
-        assert_eq!(entry.video_input, Some(false));
+        assert_eq!(entry.input.image, Some(false));
+        assert_eq!(entry.input.video, Some(false));
         assert_eq!(entry.thinking.supported, Some(false));
     }
 
@@ -210,8 +211,8 @@ mod tests {
         );
         let entry = &entries[0];
         assert_eq!(entry.context_window, None);
-        assert_eq!(entry.images, None);
-        assert_eq!(entry.video_input, None);
+        assert_eq!(entry.input.image, None);
+        assert_eq!(entry.input.video, None);
         assert_eq!(entry.thinking.supported, None);
     }
 

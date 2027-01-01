@@ -1,0 +1,88 @@
+name: enrich
+
+on:
+  schedule:
+    # Weekly, Monday at 14:00 UTC (after models.yml publishes).
+    - cron: '0 14 * * 1'
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: Optional provider slug to focus enrichment on (e.g. openai, gemini)
+        required: false
+        default: ''
+      max_models:
+        description: Maximum number of incomplete models to report/research per run
+        required: false
+        default: '5'
+
+jobs:
+  enrich:
+    runs-on: ubuntu-24.04
+    # Isolated from publishing: opens PRs against overrides/** for human
+    # review and never holds models.yml provider publishing keys or writes
+    # directly to the rolling models release.
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build sheet binary
+        run: cargo build --release --locked -p runvil-cloud-providers
+
+      - name: Download published sheet and compute gap batch
+        id: gaps
+        env:
+          FILTER_PROVIDER: ${{ inputs.provider }}
+          MAX_MODELS: ${{ inputs.max_models || '5' }}
+        run: |
+          set -euo pipefail
+          sheet="$RUNNER_TEMP/cloud-provider-models.json"
+          url="https://github.com/cppalliance/runvil-cloud-providers/releases/download/models/cloud-provider-models.json"
+          curl -fsSL -o "$sheet" "$url"
+          all_gaps="$RUNNER_TEMP/gaps.json"
+          target/release/shared-cloud-providers --gaps "$sheet" > "$all_gaps"
+          batch="$RUNNER_TEMP/gaps-batch.json"
+          jq \
+            --arg provider "$FILTER_PROVIDER" \
+            --argjson limit "$MAX_MODELS" \
+            '[.[] | select($provider == "" or .provider == $provider)] | .[:$limit]' \
+            "$all_gaps" > "$batch"
+          count="$(jq 'length' "$batch")"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "batch=$batch" >> "$GITHUB_OUTPUT"
+          cat "$batch"
+
+      - name: Validate overrides before opening PR
+        if: steps.gaps.outputs.count != '0'
+        run: cargo test --locked --workspace
+
+      - name: Open PR when overrides changed
+        if: steps.gaps.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- overrides/; then
+            echo "No override edits produced; skipping PR."
+            exit 0
+          fi
+          branch="enrich/overrides-$(date -u +%Y%m%d-%H%M%S)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add overrides/
+          git commit -m "Enrich model metadata overrides"
+          git push origin "$branch"
+          gh pr create \
+            --base master \
+            --head "$branch" \
+            --title "Enrich model metadata overrides" \
+            --body "Automated metadata enrichment candidates validated against schema/override.schema.json. Review provenance URLs before merging."

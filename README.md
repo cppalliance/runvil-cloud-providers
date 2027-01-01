@@ -12,7 +12,7 @@ https://github.com/cppalliance/runvil-cloud-providers/releases/download/models/c
 
 ## What the sheet is
 
-`cloud-provider-models.json` is a schema-validated catalog of the models offered by 23 remote AI cloud providers. It is a JSON envelope (`schema_version: 2`, validated against `schema/sheet.schema.json`) with a `generated_at` timestamp and a `providers` map keyed by provider slug, where each entry carries the provider's descriptor metadata, freshness status, and normalized model list.
+`cloud-provider-models.json` is a schema-validated catalog of the models offered by 23 remote AI cloud providers. It is a JSON envelope (`schema_version: 3`, validated against `schema/sheet.schema.json`) with a `generated_at` timestamp and a `providers` map keyed by provider slug, where each entry carries the provider's descriptor metadata, freshness status, and normalized model list.
 
 ## Why Runvil downloads it
 
@@ -22,9 +22,9 @@ Runvil fetches this file so provider menus, capability checks, token budgets, an
 
 Every model entry (`ModelEntry` in `crates/runvil-cloud-providers/src/sheet_types.rs`) distinguishes unknown metadata (`null`) from confirmed unsupported (`false`) across all modality and capability flags:
 
-- **Identity and taxonomy:** `id`, `display_name`, `description`, `family`, `variant_of`, `variant`, `aliases`, `languages`, `kind` (`chat`, `embedding`, `classifier`, `speech`, `transcription`, `image`, `video`), `released_at`
+- **Identity and taxonomy:** `id`, `display_name` (synthesized cleanly for IDs-only providers and normalized for noisy wire prefixes/dates), `description`, `family`, `variant_of`, `variant`, `aliases`, `languages`, `kind` (`chat`, `embedding`, `classifier`, `speech`, `transcription`, `image`, `video`), `released_at`
 - **Token limits:** `context_window`, `max_output`
-- **Input and output modalities:** `images`, `pdf_input`, `video_input`, `audio_input` (each `true`, `false`, or `null` when unknown), `output_modalities`, `voices`
+- **Input and output modalities:** `input` (`text`, `image`, `audio`, `video`, `pdf`) and `output` (`text`, `image`, `audio`, `video`, `embedding`, `file`) - every field `true`, `false`, or `null` when unknown - plus `voices`
 - **Capabilities and sampling:** `batch`, `citations`, `code_execution`, `structured_outputs`, `tool_calling`, `parallel_tool_calls`, `supported_parameters`, `default_temperature`, `max_temperature`
 - **Reasoning and runtime controls (aligned with `runvil-core`):** `thinking` (`supported`, `enabled`, `adaptive`), `thinking_mode` (`never`, `always`, `switchable`), `effort_levels`, `default_effort`, `controls` (`context_kind`, `max_input`, `default_max_tokens`, `default_thinking`, `thinking_on`, `budget_range`, `budget_below_max_tokens`, `effort_with_budget`, `effort_when_off`, `temperature`, `max_temperature`, `tools`), and `dialects` (per-dialect deltas such as `openai-responses` vs. Chat Completions)
 - **Commercial and lifecycle:** `pricing` (`currency`, `prompt_per_mtok`, `completion_per_mtok`, `cache_read_per_mtok`, `cache_write_per_mtok`), `deprecation` (`status`, `date`, `replacement`)
@@ -82,3 +82,5 @@ Sparse provider endpoints omit permanent facts (context windows, effort levels, 
 ## How the sheet is built and published
 
 Once a week (Monday 12:00 UTC), whenever a reviewed PR changes `overrides/**` on `master`, or on manual workflow dispatch, `.github/workflows/models.yml` builds `shared-cloud-providers` and runs it with the repository's GitHub secrets. The binary fetches every provider, applies checked-in overrides from `overrides/*.json`, validates the output against `schema/sheet.schema.json`, scans the rendered JSON to prove no `*_API_KEY` value leaked, compares `.providers | with_entries(.value |= .models)` against the previous rolling release, and overwrites the rolling `models` release asset in place when models changed.
+
+A separate `.github/workflows/enrich.yml` workflow runs without any publishing secrets or release-upload permissions to scan `--gaps` and open reviewable PRs against `overrides/**`.

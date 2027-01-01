@@ -82,9 +82,10 @@ struct WireLanguage {
 /// Normalizes one wire model into a sheet entry.
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.model_id, None);
-    if let Some(name) = &model.name {
-        entry.display_name.clone_from(name);
-    }
+    entry.display_name = model
+        .name
+        .clone()
+        .unwrap_or_else(|| crate::display_name::synthesize(PROVIDER.name, &model.model_id));
     entry.description = model
         .description
         .as_deref()
@@ -222,11 +223,11 @@ mod tests {
         let entries = entries(r#"[{ "model_id": "eleven_legacy" }]"#);
         let entry = &entries[0];
         assert_eq!(
-            entry.display_name, "eleven_legacy",
-            "the id doubles as the display name"
+            entry.display_name, "Eleven Legacy",
+            "a missing name synthesizes from the id"
         );
         assert_eq!(entry.kind, ModelKind::Transcription);
-        assert_eq!(entry.images, None);
+        assert_eq!(entry.input.image, None);
         assert_eq!(entry.tool_calling, None);
         assert!(
             entry.languages.is_empty(),

@@ -360,7 +360,7 @@ mod tests {
     async fn previous_sheet_treats_older_schema_version_as_first_run() {
         let url = serve_once(
             "200 OK",
-            r#"{"schema_version":1,"generated_at":"2026-12-21T00:00:00Z","providers":{}}"#,
+            r#"{"schema_version":2,"generated_at":"2026-12-21T00:00:00Z","providers":{}}"#,
         );
         let client = reqwest::Client::new();
         let outcome = previous_sheet(&client, Some(&url))

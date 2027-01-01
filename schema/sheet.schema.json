@@ -152,6 +152,53 @@
       ],
       "type": "object"
     },
+    "InputModalities": {
+      "additionalProperties": false,
+      "description": "Input modalities a model accepts. Every field is `Option<bool>` so\nunreported provider metadata stays `null` (unknown) rather than\ncollapsing to `false` (confirmed unsupported).",
+      "properties": {
+        "audio": {
+          "default": null,
+          "description": "Accepts audio/speech input, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "image": {
+          "default": null,
+          "description": "Accepts image input (vision), when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "pdf": {
+          "default": null,
+          "description": "Accepts native PDF/document input, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "text": {
+          "default": null,
+          "description": "Accepts text input, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "video": {
+          "default": null,
+          "description": "Accepts video input, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "ModelControlSupport": {
       "description": "Whether a deployment accepts an explicit control such as temperature or tools.",
       "oneOf": [
@@ -409,13 +456,6 @@
           },
           "type": "array"
         },
-        "audio_input": {
-          "description": "Accepts audio input, when known.",
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
         "batch": {
           "description": "Supports batch submission, when known.",
           "type": [
@@ -520,12 +560,16 @@
           "description": "The upstream slug.",
           "type": "string"
         },
-        "images": {
-          "description": "Accepts image input, when known.",
-          "type": [
-            "boolean",
-            "null"
-          ]
+        "input": {
+          "$ref": "#/$defs/InputModalities",
+          "default": {
+            "audio": null,
+            "image": null,
+            "pdf": null,
+            "text": null,
+            "video": null
+          },
+          "description": "Input modalities accepted by the model."
         },
         "kind": {
           "$ref": "#/$defs/ModelKind",
@@ -557,24 +601,21 @@
             "null"
           ]
         },
-        "output_modalities": {
-          "default": [],
-          "description": "Output modalities reported by the provider (e.g. `[\"text\", \"image\"]`).",
-          "items": {
-            "type": "string"
+        "output": {
+          "$ref": "#/$defs/OutputModalities",
+          "default": {
+            "audio": null,
+            "embedding": null,
+            "file": null,
+            "image": null,
+            "text": null,
+            "video": null
           },
-          "type": "array"
+          "description": "Output modalities produced by the model."
         },
         "parallel_tool_calls": {
           "default": null,
           "description": "Emits parallel tool calls, when known.",
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "pdf_input": {
-          "description": "Accepts PDF/document input, when known.",
           "type": [
             "boolean",
             "null"
@@ -656,13 +697,6 @@
             "null"
           ]
         },
-        "video_input": {
-          "description": "Accepts video input, when known.",
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
         "voices": {
           "default": [],
           "description": "Speech synthesis voices advertised by the provider.",
@@ -721,6 +755,61 @@
           "type": "string"
         }
       ]
+    },
+    "OutputModalities": {
+      "additionalProperties": false,
+      "description": "Output modalities a model produces. Every field is `Option<bool>` so\nunreported provider metadata stays `null` (unknown) rather than\ncollapsing to `false` (confirmed unsupported).",
+      "properties": {
+        "audio": {
+          "default": null,
+          "description": "Generates audio/TTS output, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "embedding": {
+          "default": null,
+          "description": "Produces dense vector embeddings, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "file": {
+          "default": null,
+          "description": "Produces generated file artifacts, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "image": {
+          "default": null,
+          "description": "Generates image output, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "text": {
+          "default": null,
+          "description": "Generates text output, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "video": {
+          "default": null,
+          "description": "Generates video output, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
     },
     "Pricing": {
       "description": "Token pricing, normalized to per-million-token units.",
@@ -967,7 +1056,7 @@
       "type": "object"
     },
     "schema_version": {
-      "const": 2,
+      "const": 3,
       "description": "Bumped on breaking change. Additive fields are marked\n`#[serde(default)]`; the bump is reserved for removals and renames.",
       "format": "uint32",
       "minimum": 0,

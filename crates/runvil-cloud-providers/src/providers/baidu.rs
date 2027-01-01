@@ -133,18 +133,16 @@ fn price_per_mtok(price: &WirePrice) -> Option<f64> {
 /// Normalizes one wire model into a sheet entry.
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.id, model.created);
+    entry.display_name = crate::display_name::synthesize(PROVIDER.name, &model.id);
     entry.kind = model_kind(model.model_type.as_deref());
     entry.context_window = model.context_length;
     entry.max_output = model.max_tokens;
     if let Some(arch) = &model.architecture {
         if let Some(inputs) = arch.input_modalities.as_deref() {
-            entry.images = Some(inputs.iter().any(|m| m == "image"));
-            entry.pdf_input = Some(inputs.iter().any(|m| m == "file" || m == "pdf"));
-            entry.video_input = Some(inputs.iter().any(|m| m == "video"));
-            entry.audio_input = Some(inputs.iter().any(|m| m == "audio"));
+            entry.input = super::openai_shape::input_modalities_from_list(inputs);
         }
         if let Some(outputs) = arch.output_modalities.as_deref() {
-            entry.output_modalities = outputs.to_vec();
+            entry.output = super::openai_shape::output_modalities_from_list(outputs);
         }
     }
     if let Some(pricing) = &model.pricing {
@@ -304,11 +302,11 @@ mod tests {
             "max_tokens maps to max_output"
         );
         assert_eq!(
-            entry.images,
+            entry.input.image,
             Some(true),
-            "an image input modality maps to images"
+            "an image input modality maps to input.image"
         );
-        assert_eq!(entry.output_modalities, ["text"]);
+        assert_eq!(entry.output.text, Some(true));
         let pricing = entry.pricing.as_ref().expect("pricing must map");
         assert_eq!(pricing.currency, "CNY");
         assert_eq!(
@@ -331,7 +329,7 @@ mod tests {
             ModelKind::Embedding,
             "the wire type maps the kind"
         );
-        assert_eq!(entry.images, Some(false), "text-only input modalities");
+        assert_eq!(entry.input.image, Some(false), "text-only input modalities");
         let pricing = entry.pricing.as_ref().expect("tiered pricing must map");
         assert_eq!(pricing.currency, "CNY");
         assert_eq!(

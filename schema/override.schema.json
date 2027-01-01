@@ -112,6 +112,53 @@
       },
       "type": "object"
     },
+    "InputModalities": {
+      "additionalProperties": false,
+      "description": "Input modalities a model accepts. Every field is `Option<bool>` so\nunreported provider metadata stays `null` (unknown) rather than\ncollapsing to `false` (confirmed unsupported).",
+      "properties": {
+        "audio": {
+          "default": null,
+          "description": "Accepts audio/speech input, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "image": {
+          "default": null,
+          "description": "Accepts image input (vision), when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "pdf": {
+          "default": null,
+          "description": "Accepts native PDF/document input, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "text": {
+          "default": null,
+          "description": "Accepts text input, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "video": {
+          "default": null,
+          "description": "Accepts video input, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "ModelControlSupport": {
       "description": "Whether a deployment accepts an explicit control such as temperature or tools.",
       "oneOf": [
@@ -311,14 +358,6 @@
             "null"
           ]
         },
-        "audio_input": {
-          "default": null,
-          "description": "Override for `ModelEntry::audio_input`.",
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
         "batch": {
           "default": null,
           "description": "Override for `ModelEntry::batch`.",
@@ -432,13 +471,17 @@
             "null"
           ]
         },
-        "images": {
+        "input": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InputModalities"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "default": null,
-          "description": "Override for `ModelEntry::images`.",
-          "type": [
-            "boolean",
-            "null"
-          ]
+          "description": "Partial override for `ModelEntry::input`."
         },
         "kind": {
           "anyOf": [
@@ -482,28 +525,21 @@
             "null"
           ]
         },
-        "output_modalities": {
+        "output": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OutputModalities"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "default": null,
-          "description": "Override for `ModelEntry::output_modalities`.",
-          "items": {
-            "type": "string"
-          },
-          "type": [
-            "array",
-            "null"
-          ]
+          "description": "Partial override for `ModelEntry::output`."
         },
         "parallel_tool_calls": {
           "default": null,
           "description": "Override for `ModelEntry::parallel_tool_calls`.",
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "pdf_input": {
-          "default": null,
-          "description": "Override for `ModelEntry::pdf_input`.",
           "type": [
             "boolean",
             "null"
@@ -578,14 +614,6 @@
             "null"
           ]
         },
-        "video_input": {
-          "default": null,
-          "description": "Override for `ModelEntry::video_input`.",
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
         "voices": {
           "default": null,
           "description": "Override for `ModelEntry::voices`.",
@@ -601,6 +629,61 @@
       "required": [
         "provenance"
       ],
+      "type": "object"
+    },
+    "OutputModalities": {
+      "additionalProperties": false,
+      "description": "Output modalities a model produces. Every field is `Option<bool>` so\nunreported provider metadata stays `null` (unknown) rather than\ncollapsing to `false` (confirmed unsupported).",
+      "properties": {
+        "audio": {
+          "default": null,
+          "description": "Generates audio/TTS output, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "embedding": {
+          "default": null,
+          "description": "Produces dense vector embeddings, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "file": {
+          "default": null,
+          "description": "Produces generated file artifacts, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "image": {
+          "default": null,
+          "description": "Generates image output, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "text": {
+          "default": null,
+          "description": "Generates text output, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "video": {
+          "default": null,
+          "description": "Generates video output, when known.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
       "type": "object"
     },
     "OverrideSource": {

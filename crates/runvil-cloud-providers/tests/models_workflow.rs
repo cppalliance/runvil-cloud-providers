@@ -3,6 +3,9 @@
 /// The workflow that publishes the sheet.
 const MODELS_WORKFLOW: &str = include_str!("../../../.github/workflows/models.yml");
 
+/// The isolated PR-opening enrichment workflow.
+const ENRICH_WORKFLOW: &str = include_str!("../../../.github/workflows/enrich.yml");
+
 /// The rolling tag both the publish step and the previous-sheet download
 /// address.
 const ROLLING_RELEASE_URL: &str =
@@ -47,5 +50,41 @@ fn the_data_workflow_reads_the_rolling_tag_for_both_urls() {
     assert!(
         MODELS_WORKFLOW.contains("\"${url}.gz\""),
         "change detection must force publication when the .json.gz asset is missing"
+    );
+}
+
+#[test]
+fn the_enrichment_workflow_is_isolated_from_publishing_secrets_and_releases() {
+    for forbidden in [
+        "ANTHROPIC_API_KEY",
+        "COHERE_API_KEY",
+        "DASHSCOPE_API_KEY",
+        "DEEPGRAM_API_KEY",
+        "DEEPSEEK_API_KEY",
+        "ELEVENLABS_API_KEY",
+        "GEMINI_API_KEY",
+        "GROQ_API_KEY",
+        "META_API_KEY",
+        "MINIMAX_API_KEY",
+        "MISTRAL_API_KEY",
+        "MOONSHOT_API_KEY",
+        "OPENAI_API_KEY",
+        "STEPFUN_API_KEY",
+        "XAI_API_KEY",
+        "gh release upload",
+        "gh release create",
+    ] {
+        assert!(
+            !ENRICH_WORKFLOW.contains(forbidden),
+            "enrich.yml must never reference `{forbidden}`"
+        );
+    }
+    assert!(
+        ENRICH_WORKFLOW.contains("pull-requests: write"),
+        "enrich.yml must open pull requests for human review"
+    );
+    assert!(
+        ENRICH_WORKFLOW.contains("--gaps"),
+        "enrich.yml must target incomplete entries via --gaps"
     );
 }

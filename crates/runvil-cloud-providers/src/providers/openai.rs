@@ -63,6 +63,7 @@ struct WireModel {
 /// the conservative base plus the name-based kind.
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.id, model.created);
+    entry.display_name = crate::display_name::synthesize(PROVIDER.name, &model.id);
     entry.kind = kind_of(&model.id);
     entry
 }
@@ -180,12 +181,12 @@ mod tests {
         let entry = &entries[0];
         assert_eq!(entry.id, "gpt-5.2");
         assert_eq!(
-            entry.display_name, "gpt-5.2",
-            "the id doubles as the display name"
+            entry.display_name, "GPT-5.2",
+            "display_name synthesizes from the id"
         );
         assert_eq!(entry.context_window, None, "IDs-only providers omit limits");
         assert_eq!(entry.max_output, None);
-        assert_eq!(entry.images, None);
+        assert_eq!(entry.input.image, None);
         assert_eq!(entry.tool_calling, None);
         assert_eq!(entry.thinking.supported, None);
         assert!(entry.effort_levels.is_empty());

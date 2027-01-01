@@ -65,6 +65,7 @@ struct WireModel {
 /// the conservative base; the `whisper-*` family is speech-to-text.
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.id, model.created);
+    entry.display_name = crate::display_name::synthesize(PROVIDER.name, &model.id);
     if model.id.starts_with("whisper-") {
         entry.kind = ModelKind::Transcription;
     }
@@ -144,7 +145,7 @@ mod tests {
         assert_eq!(entry.kind, ModelKind::Chat);
         assert_eq!(entry.context_window, None, "IDs-only providers omit limits");
         assert_eq!(entry.max_output, None);
-        assert_eq!(entry.images, None);
+        assert_eq!(entry.input.image, None);
         assert_eq!(entry.tool_calling, None);
         assert_eq!(entry.thinking.supported, None);
         assert!(entry.pricing.is_none());

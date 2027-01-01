@@ -84,9 +84,10 @@ struct WireCapabilities {
 /// Normalizes one wire model into a sheet entry.
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.id, model.created);
-    if let Some(name) = &model.name {
-        entry.display_name.clone_from(name);
-    }
+    entry.display_name = model
+        .name
+        .clone()
+        .unwrap_or_else(|| crate::display_name::synthesize(PROVIDER.name, &model.id));
     entry.description = model
         .description
         .as_deref()
@@ -100,7 +101,7 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
     }
     entry.default_temperature = model.default_model_temperature;
     entry.tool_calling = model.capabilities.as_ref().and_then(|c| c.function_calling);
-    entry.images = model.capabilities.as_ref().and_then(|c| c.vision);
+    entry.input.image = model.capabilities.as_ref().and_then(|c| c.vision);
     entry.deprecation = model.deprecation.as_ref().map(|deprecation| Deprecation {
         status: "deprecated".to_owned(),
         date: parse_deprecation_date(deprecation),
@@ -275,7 +276,7 @@ mod tests {
         assert_eq!(entry.description.as_deref(), Some("Flagship model."));
         assert_eq!(entry.aliases, ["mistral-large-2512"]);
         assert_eq!(entry.tool_calling, Some(true));
-        assert_eq!(entry.images, Some(true));
+        assert_eq!(entry.input.image, Some(true));
         assert_eq!(entry.max_output, None);
         assert!(entry.pricing.is_none());
         assert!(entry.deprecation.is_none());
@@ -287,14 +288,14 @@ mod tests {
         assert_eq!(entry.id, "codestral-latest");
         assert_eq!(entry.kind, ModelKind::Chat);
         assert_eq!(entry.tool_calling, Some(false));
-        assert_eq!(entry.images, Some(false));
+        assert_eq!(entry.input.image, Some(false));
         assert_eq!(entry.context_window, Some(256_000));
     }
 
     #[test]
     fn deprecation_maps_with_date_and_replacement() {
         let entry = &entries()[2];
-        assert_eq!(entry.display_name, "mistral-small-2409");
+        assert_eq!(entry.display_name, "Mistral Small");
         let deprecation = entry.deprecation.as_ref().expect("deprecation must map");
         assert_eq!(deprecation.status, "deprecated");
         assert_eq!(
@@ -329,7 +330,7 @@ mod tests {
         .expect("fixture must parse as a list");
         let entry = normalize_model(&page.data[0]);
         assert_eq!(entry.tool_calling, None);
-        assert_eq!(entry.images, None);
+        assert_eq!(entry.input.image, None);
         assert_eq!(entry.context_window, None);
         assert_eq!(entry.released_at, None);
         assert!(entry.deprecation.is_none());

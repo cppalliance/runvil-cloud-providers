@@ -14,7 +14,8 @@ use time::Date;
 
 pub use crate::sheet_types::ModelControlsOverride;
 use crate::sheet_types::{
-    Deprecation, DialectOverride, ModelControls, ModelEntry, ModelKind, Pricing, ThinkingSupport,
+    Deprecation, DialectOverride, InputModalities, ModelControls, ModelEntry, ModelKind,
+    OutputModalities, Pricing, ThinkingSupport,
 };
 
 /// Schema for a required `YYYY-MM-DD` calendar date.
@@ -105,21 +106,12 @@ pub struct ModelOverride {
     /// Override for `ModelEntry::max_output`.
     #[serde(default)]
     pub max_output: Option<u32>,
-    /// Override for `ModelEntry::images`.
+    /// Partial override for `ModelEntry::input`.
     #[serde(default)]
-    pub images: Option<bool>,
-    /// Override for `ModelEntry::pdf_input`.
+    pub input: Option<InputModalities>,
+    /// Partial override for `ModelEntry::output`.
     #[serde(default)]
-    pub pdf_input: Option<bool>,
-    /// Override for `ModelEntry::video_input`.
-    #[serde(default)]
-    pub video_input: Option<bool>,
-    /// Override for `ModelEntry::audio_input`.
-    #[serde(default)]
-    pub audio_input: Option<bool>,
-    /// Override for `ModelEntry::output_modalities`.
-    #[serde(default)]
-    pub output_modalities: Option<Vec<String>>,
+    pub output: Option<OutputModalities>,
     /// Override for `ModelEntry::voices`.
     #[serde(default)]
     pub voices: Option<Vec<String>>,
@@ -185,11 +177,8 @@ impl ModelOverride {
             || self.released_at.is_some()
             || self.context_window.is_some()
             || self.max_output.is_some()
-            || self.images.is_some()
-            || self.pdf_input.is_some()
-            || self.video_input.is_some()
-            || self.audio_input.is_some()
-            || self.output_modalities.is_some()
+            || self.input.as_ref().is_some_and(|m| !m.is_empty())
+            || self.output.as_ref().is_some_and(|m| !m.is_empty())
             || self.voices.is_some()
             || self.batch.is_some()
             || self.citations.is_some()
@@ -238,20 +227,11 @@ impl ModelOverride {
         if let Some(v) = self.max_output {
             entry.max_output = Some(v);
         }
-        if let Some(v) = self.images {
-            entry.images = Some(v);
+        if let Some(m) = self.input {
+            m.apply_to(&mut entry.input);
         }
-        if let Some(v) = self.pdf_input {
-            entry.pdf_input = Some(v);
-        }
-        if let Some(v) = self.video_input {
-            entry.video_input = Some(v);
-        }
-        if let Some(v) = self.audio_input {
-            entry.audio_input = Some(v);
-        }
-        if let Some(v) = &self.output_modalities {
-            entry.output_modalities.clone_from(v);
+        if let Some(m) = self.output {
+            m.apply_to(&mut entry.output);
         }
         if let Some(v) = &self.voices {
             entry.voices.clone_from(v);
@@ -419,7 +399,8 @@ mod tests {
         let mut entry = sparse_entry("gemini-2.5-pro");
         entry.display_name = "Gemini 2.5 Pro".to_owned();
         entry.batch = Some(true);
-        entry.images = None;
+        entry.input.image = None;
+        entry.input.pdf = Some(true);
 
         let overrides: ProviderOverrides = serde_json::from_str(
             r#"{
@@ -429,7 +410,8 @@ mod tests {
                   "reviewed_at": "2026-12-24",
                   "urls": ["https://ai.google.dev/gemini-api/docs/thinking"]
                 },
-                "images": true,
+                "input": { "image": true, "video": false },
+                "output": { "text": true },
                 "thinking": { "adaptive": true },
                 "thinking_mode": "always",
                 "controls": {
@@ -447,8 +429,12 @@ mod tests {
 
         assert_eq!(entry.display_name, "Gemini 2.5 Pro");
         assert_eq!(entry.batch, Some(true));
-        assert_eq!(entry.images, Some(true));
-        assert_eq!(entry.pdf_input, None);
+        assert_eq!(entry.input.image, Some(true));
+        assert_eq!(entry.input.pdf, Some(true));
+        assert_eq!(entry.input.video, Some(false));
+        assert_eq!(entry.input.audio, None);
+        assert_eq!(entry.output.text, Some(true));
+        assert_eq!(entry.output.image, None);
         assert_eq!(entry.thinking.supported, None);
         assert_eq!(entry.thinking.adaptive, Some(true));
         assert_eq!(entry.thinking_mode, Some(ThinkingSupport::Always));

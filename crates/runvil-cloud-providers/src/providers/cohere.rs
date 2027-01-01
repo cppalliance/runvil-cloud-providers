@@ -122,12 +122,13 @@ fn model_kind(endpoints: &[String]) -> ModelKind {
 )]
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.name, None);
+    entry.display_name = crate::display_name::synthesize(PROVIDER.name, &model.name);
     let endpoints = model.endpoints.as_deref().unwrap_or_default();
     entry.kind = model_kind(endpoints);
     entry.context_window = model.context_length.map(|length| length.round() as u32);
     if let Some(features) = model.features.as_deref() {
         entry.tool_calling = Some(features.iter().any(|f| f == "tools"));
-        entry.images = Some(features.iter().any(|f| f == "vision"));
+        entry.input.image = Some(features.iter().any(|f| f == "vision"));
         entry.structured_outputs = Some(
             features
                 .iter()
@@ -235,8 +236,8 @@ mod tests {
         let entry = &entries(PAGE_1)[0];
         assert_eq!(entry.id, "command-a-03-2025");
         assert_eq!(
-            entry.display_name, "command-a-03-2025",
-            "the endpoint reports no display name; the id doubles"
+            entry.display_name, "Command A",
+            "the endpoint reports no display name; synthesize from id"
         );
         assert_eq!(entry.kind, ModelKind::Chat);
         assert_eq!(
@@ -250,7 +251,7 @@ mod tests {
             "the `tools` feature flag maps to tool_calling"
         );
         assert_eq!(
-            entry.images,
+            entry.input.image,
             Some(true),
             "the `vision` feature flag maps to images"
         );
@@ -287,7 +288,7 @@ mod tests {
             "a chat endpoint dominates the other endpoint values"
         );
         assert_eq!(entries[0].tool_calling, Some(false));
-        assert_eq!(entries[0].images, Some(false));
+        assert_eq!(entries[0].input.image, Some(false));
         assert_eq!(entries[0].structured_outputs, Some(false));
         assert_eq!(entries[0].context_window, Some(512));
     }

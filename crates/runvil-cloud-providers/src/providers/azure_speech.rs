@@ -163,7 +163,7 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(id, None);
     entry.kind = ModelKind::Transcription;
     if let Some(name) = &model.display_name {
-        entry.display_name.clone_from(name);
+        entry.display_name = crate::display_name::clean_azure_speech(name);
     }
     entry.description = model
         .description
@@ -319,7 +319,7 @@ mod tests {
             entry.id, "8e0f3d2a-9a1b-4c5d-8e6f-0a1b2c3d4e5f",
             "the id is the trailing UUID of the self URL"
         );
-        assert_eq!(entry.display_name, "English (US) 20250601");
+        assert_eq!(entry.display_name, "English (US)");
         assert_eq!(entry.kind, ModelKind::Transcription);
         assert_eq!(
             entry.released_at,

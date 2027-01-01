@@ -19,7 +19,7 @@ const PREVIOUS_SHEET_URL_ENV: &str = "MODELS_SHEET_PREVIOUS_URL";
 
 /// A recorded previous release: one fresh Anthropic slice with one model.
 const PREVIOUS_SHEET_JSON: &str = r#"{
-  "schema_version": 2,
+  "schema_version": 3,
   "generated_at": "2026-09-01T00:00:00Z",
   "providers": {
     "anthropic": {
@@ -43,10 +43,8 @@ const PREVIOUS_SHEET_JSON: &str = r#"{
           "released_at": null,
           "context_window": 200000,
           "max_output": 8192,
-          "images": true,
-          "pdf_input": false,
-          "video_input": false,
-          "audio_input": false,
+          "input": { "text": true, "image": true, "audio": false, "video": false, "pdf": false },
+          "output": { "text": true },
           "batch": false,
           "citations": false,
           "code_execution": false,

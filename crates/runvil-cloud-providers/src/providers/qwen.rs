@@ -65,6 +65,7 @@ struct WireModel {
 /// so the entry is the conservative base plus the name-based kind.
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.id, model.created);
+    entry.display_name = crate::display_name::synthesize(PROVIDER.name, &model.id);
     entry.kind = kind_of(&model.id);
     entry
 }
@@ -181,7 +182,7 @@ mod tests {
         assert_eq!(entry.id, "qwen3-max");
         assert_eq!(entry.context_window, None, "IDs-only providers omit limits");
         assert_eq!(entry.max_output, None);
-        assert_eq!(entry.images, None);
+        assert_eq!(entry.input.image, None);
         assert_eq!(entry.tool_calling, None);
         assert_eq!(entry.thinking.supported, None);
         assert!(entry.pricing.is_none());

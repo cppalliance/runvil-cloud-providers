@@ -198,8 +198,8 @@ fn normalize_model(model: &WireModel) -> ModelEntry {
     entry.released_at = parse_release_date(&model.created_at);
     entry.context_window = model.max_input_tokens;
     entry.max_output = model.max_tokens;
-    entry.images = capability(|c| &c.image_input);
-    entry.pdf_input = capability(|c| &c.pdf_input);
+    entry.input.image = capability(|c| &c.image_input);
+    entry.input.pdf = capability(|c| &c.pdf_input);
     entry.batch = capability(|c| &c.batch);
     entry.citations = capability(|c| &c.citations);
     entry.code_execution = capability(|c| &c.code_execution);
@@ -358,10 +358,10 @@ mod tests {
         );
         assert_eq!(entry.context_window, Some(1_000_000));
         assert_eq!(entry.max_output, Some(128_000));
-        assert_eq!(entry.images, Some(true));
-        assert_eq!(entry.pdf_input, Some(true));
-        assert_eq!(entry.video_input, None);
-        assert_eq!(entry.audio_input, None);
+        assert_eq!(entry.input.image, Some(true));
+        assert_eq!(entry.input.pdf, Some(true));
+        assert_eq!(entry.input.video, None);
+        assert_eq!(entry.input.audio, None);
         assert_eq!(entry.batch, Some(true));
         assert_eq!(entry.citations, Some(true));
         assert_eq!(entry.code_execution, Some(true));
@@ -387,11 +387,11 @@ mod tests {
     fn partial_capabilities_map_conservatively() {
         let entry = only_model(PAGE_2);
         assert_eq!(
-            entry.images,
+            entry.input.image,
             Some(false),
             "image_input.supported false maps to Some(false)"
         );
-        assert_eq!(entry.pdf_input, Some(true));
+        assert_eq!(entry.input.pdf, Some(true));
         assert_eq!(entry.citations, Some(false));
         assert_eq!(entry.code_execution, Some(false));
         assert_eq!(entry.thinking.supported, Some(true));
@@ -433,7 +433,7 @@ mod tests {
         assert_eq!(entry.context_window, None);
         assert_eq!(entry.max_output, None);
         assert_eq!(entry.batch, None);
-        assert_eq!(entry.images, None);
+        assert_eq!(entry.input.image, None);
         assert_eq!(entry.thinking.supported, None);
         assert_eq!(entry.thinking.enabled, None);
         assert_eq!(entry.thinking.adaptive, None);

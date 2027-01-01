@@ -59,7 +59,9 @@ struct WireModel {
 /// Normalizes one wire model: the endpoint is IDs-only, so the entry is
 /// the conservative base with no release date.
 fn normalize_model(model: &WireModel) -> ModelEntry {
-    base_entry(&model.id, None)
+    let mut entry = base_entry(&model.id, None);
+    entry.display_name = crate::display_name::synthesize(PROVIDER.name, &model.id);
+    entry
 }
 
 /// Sets every entry's family to the vendor prefix of its
@@ -117,13 +119,13 @@ mod tests {
         let entry = &entries[0];
         assert_eq!(entry.id, "meta/llama-3.1-8b-instruct");
         assert_eq!(
-            entry.display_name, "meta/llama-3.1-8b-instruct",
-            "the id doubles as the display name"
+            entry.display_name, "Llama 3.1 8B Instruct",
+            "display_name synthesizes from the model segment"
         );
         assert_eq!(entry.kind, crate::sheet_types::ModelKind::Chat);
         assert_eq!(entry.context_window, None, "IDs-only providers omit limits");
         assert_eq!(entry.max_output, None);
-        assert_eq!(entry.images, None);
+        assert_eq!(entry.input.image, None);
         assert_eq!(entry.tool_calling, None);
         assert_eq!(entry.thinking.supported, None);
         assert!(entry.pricing.is_none());

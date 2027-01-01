@@ -177,18 +177,16 @@ struct WireLifecycle {
 /// Normalizes one wire model into a sheet entry.
 fn normalize_model(model: &WireModel) -> ModelEntry {
     let mut entry = base_entry(&model.model_id, None);
-    if let Some(name) = &model.model_name {
-        entry.display_name.clone_from(name);
-    }
+    entry.display_name = model
+        .model_name
+        .clone()
+        .unwrap_or_else(|| crate::display_name::synthesize(PROVIDER.name, &model.model_id));
     if let Some(inputs) = model.input_modalities.as_deref() {
-        entry.images = Some(inputs.iter().any(|modality| modality == "IMAGE"));
-        entry.pdf_input = Some(inputs.iter().any(|modality| modality == "DOCUMENT"));
-        entry.video_input = Some(inputs.iter().any(|modality| modality == "VIDEO"));
-        entry.audio_input = Some(inputs.iter().any(|modality| modality == "AUDIO"));
+        entry.input = super::openai_shape::input_modalities_from_list(inputs);
     }
     if let Some(outputs) = model.output_modalities.as_deref() {
         entry.kind = model_kind(outputs);
-        entry.output_modalities = outputs.iter().map(|m| m.to_ascii_lowercase()).collect();
+        entry.output = super::openai_shape::output_modalities_from_list(outputs);
     }
     if let Some(lifecycle) = &model.model_lifecycle
         && lifecycle.status != "ACTIVE"
@@ -397,10 +395,10 @@ mod tests {
             "modelName is the display name"
         );
         assert_eq!(entry.kind, ModelKind::Chat);
-        assert_eq!(entry.images, Some(true));
-        assert_eq!(entry.video_input, Some(true));
-        assert_eq!(entry.audio_input, Some(false));
-        assert_eq!(entry.output_modalities, ["text"]);
+        assert_eq!(entry.input.image, Some(true));
+        assert_eq!(entry.input.video, Some(true));
+        assert_eq!(entry.input.audio, Some(false));
+        assert_eq!(entry.output.text, Some(true));
         assert_eq!(entry.context_window, None, "the endpoint reports no limits");
         assert_eq!(entry.max_output, None);
         assert_eq!(entry.released_at, None, "the endpoint reports no date");
@@ -415,8 +413,8 @@ mod tests {
     fn embedding_output_maps_to_embedding_kind() {
         let entry = &entries()[1];
         assert_eq!(entry.kind, ModelKind::Embedding);
-        assert_eq!(entry.images, Some(false));
-        assert_eq!(entry.video_input, Some(false));
+        assert_eq!(entry.input.image, Some(false));
+        assert_eq!(entry.input.video, Some(false));
     }
 
     #[test]
@@ -441,7 +439,7 @@ mod tests {
         )
         .expect("fixture must parse");
         let entry = normalize_model(&list.model_summaries[0]);
-        assert_eq!(entry.display_name, "amazon.nova-lite-v1:0");
+        assert_eq!(entry.display_name, "Nova Lite V1");
         assert_eq!(entry.kind, ModelKind::Chat);
         assert!(entry.deprecation.is_none());
     }
