@@ -82,8 +82,18 @@ fn openai_dialect_override_keeps_chat_and_responses_distinct() {
         .get("openai-responses")
         .expect("openai-responses dialect override present");
     assert_eq!(
-        responses.controls.as_ref().map(|c| c.tools),
+        responses.controls.as_ref().and_then(|c| c.tools),
         Some(ModelControlSupport::Supported)
+    );
+    assert_eq!(
+        responses.controls.as_ref().and_then(|c| c.temperature),
+        None,
+        "partial dialect delta must leave unset controls as None"
+    );
+    assert_eq!(
+        serde_json::to_value(responses).expect("dialect delta serializes"),
+        serde_json::json!({ "controls": { "tools": "supported" } }),
+        "published dialect delta must serialize only the overridden fields"
     );
     assert_eq!(
         entries[1].context_window, None,

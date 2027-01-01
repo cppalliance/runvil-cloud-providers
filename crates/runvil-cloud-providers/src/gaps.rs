@@ -66,8 +66,13 @@ fn missing_fields(model: &ModelEntry) -> Vec<&'static str> {
         if model.controls.is_none() {
             missing.push("controls");
         }
-    } else if model.description.is_none() && model.pricing.is_none() {
-        missing.push("description");
+    } else {
+        if model.description.is_none() {
+            missing.push("description");
+        }
+        if model.pricing.is_none() {
+            missing.push("pricing");
+        }
     }
     missing
 }
@@ -129,5 +134,50 @@ mod tests {
                 "controls",
             ]
         );
+    }
+
+    #[test]
+    fn find_gaps_checks_non_chat_description_and_pricing_independently() {
+        let mut bare = crate::taxonomy::fixture::entry("embed-bare");
+        bare.kind = ModelKind::Embedding;
+
+        let mut desc_only = crate::taxonomy::fixture::entry("embed-desc");
+        desc_only.kind = ModelKind::Embedding;
+        desc_only.description = Some("Embedding model".to_owned());
+
+        let mut complete = crate::taxonomy::fixture::entry("embed-complete");
+        complete.kind = ModelKind::Embedding;
+        complete.description = Some("Embedding model".to_owned());
+        complete.pricing = Some(crate::sheet_types::Pricing {
+            currency: "USD".to_owned(),
+            prompt_per_mtok: 0.1,
+            completion_per_mtok: 0.0,
+            cache_read_per_mtok: None,
+            cache_write_per_mtok: None,
+        });
+
+        let sheet = Sheet {
+            schema_version: ACCEPTED_SHEET_SCHEMA_VERSION,
+            generated_at: OffsetDateTime::UNIX_EPOCH,
+            providers: BTreeMap::from([(
+                "openai".to_owned(),
+                ProviderSlice {
+                    display_name: "OpenAI".to_owned(),
+                    tier: Tier::Prime,
+                    status: SliceStatus::Ok,
+                    fetched_at: Some(OffsetDateTime::UNIX_EPOCH),
+                    openai_base_url: None,
+                    env_vars: Vec::new(),
+                    models: vec![bare, desc_only, complete],
+                },
+            )]),
+        };
+
+        let gaps = find_gaps(&sheet);
+        assert_eq!(gaps.len(), 2);
+        assert_eq!(gaps[0].id, "embed-bare");
+        assert_eq!(gaps[0].missing, ["description", "pricing"]);
+        assert_eq!(gaps[1].id, "embed-desc");
+        assert_eq!(gaps[1].missing, ["pricing"]);
     }
 }

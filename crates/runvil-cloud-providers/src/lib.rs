@@ -25,8 +25,9 @@ pub use sheet::{build_sheet, fetch_sheet};
 // public vocabulary.
 pub use sheet_types::{
     ACCEPTED_SHEET_SCHEMA_VERSION, ContextWindowLayout, Deprecation, DialectOverride, EnvRole,
-    EnvVar, ModelControlSupport, ModelControls, ModelEntry, ModelKind, Pricing, ProviderSlice,
-    Sheet, SliceStatus, Thinking, ThinkingActivation, ThinkingSupport, Tier,
+    EnvVar, ModelControlSupport, ModelControls, ModelControlsOverride, ModelEntry, ModelKind,
+    Pricing, ProviderSlice, Sheet, SliceStatus, Thinking, ThinkingActivation, ThinkingSupport,
+    Tier,
 };
 
 /// The const-friendly twin of the schema's `EnvVar`: the schema type

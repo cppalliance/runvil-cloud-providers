@@ -14,8 +14,8 @@ use serde::{Deserialize, Serialize};
 use time::{Date, OffsetDateTime};
 
 pub use crate::sheet_controls::{
-    ContextWindowLayout, DialectOverride, ModelControlSupport, ModelControls, ThinkingActivation,
-    ThinkingSupport,
+    ContextWindowLayout, DialectOverride, ModelControlSupport, ModelControls,
+    ModelControlsOverride, ThinkingActivation, ThinkingSupport,
 };
 
 /// The sheet schema version this writer stamps: readers gate on it. Bump

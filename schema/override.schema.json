@@ -49,10 +49,10 @@
       "type": "object"
     },
     "DialectOverride": {
+      "additionalProperties": false,
       "description": "Partial per-dialect delta for models whose limits or controls differ\nacross wire APIs (for example OpenAI Chat Completions vs. OpenAI Responses).",
       "properties": {
         "context_window": {
-          "default": null,
           "description": "Dialect-specific context window override.",
           "format": "uint32",
           "minimum": 0,
@@ -64,17 +64,15 @@
         "controls": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ModelControls"
+              "$ref": "#/$defs/ModelControlsOverride"
             },
             {
               "type": "null"
             }
           ],
-          "default": null,
-          "description": "Dialect-specific runtime control overrides."
+          "description": "Partial dialect-specific runtime control delta."
         },
         "default_effort": {
-          "default": null,
           "description": "Dialect-specific default active effort override.",
           "type": [
             "string",
@@ -82,7 +80,6 @@
           ]
         },
         "effort_levels": {
-          "default": null,
           "description": "Dialect-specific active effort levels override.",
           "items": {
             "type": "string"
@@ -93,7 +90,6 @@
           ]
         },
         "max_output": {
-          "default": null,
           "description": "Dialect-specific maximum completion tokens override.",
           "format": "uint32",
           "minimum": 0,
@@ -111,7 +107,6 @@
               "type": "null"
             }
           ],
-          "default": null,
           "description": "Dialect-specific reasoning mode override."
         }
       },
@@ -142,114 +137,11 @@
         }
       ]
     },
-    "ModelControls": {
-      "description": "Deployment limits and control combinations for a model, mirroring\n`runvil_types::ModelControls`.",
-      "properties": {
-        "budget_below_max_tokens": {
-          "default": null,
-          "description": "Whether a reasoning budget must leave at least one token inside `max_tokens`.",
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "budget_range": {
-          "default": null,
-          "description": "Inclusive `[min, max]` native reasoning-token bounds.",
-          "items": {
-            "format": "uint32",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "maxItems": 2,
-          "minItems": 2,
-          "type": [
-            "array",
-            "null"
-          ]
-        },
-        "context_kind": {
-          "$ref": "#/$defs/ContextWindowLayout",
-          "default": "shared",
-          "description": "How input and output share the context window."
-        },
-        "default_max_tokens": {
-          "default": null,
-          "description": "Output cap the transport must send when the caller omits one.",
-          "format": "uint32",
-          "minimum": 0,
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "default_thinking": {
-          "default": null,
-          "description": "Whether a switchable deployment thinks when reasoning controls are omitted.",
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "effort_when_off": {
-          "default": null,
-          "description": "Whether effort controls response work when thinking is off.",
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "effort_with_budget": {
-          "default": null,
-          "description": "Whether effort and an explicit reasoning budget may be combined.",
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "max_input": {
-          "default": null,
-          "description": "Additional input-only token cap applied alongside `context_window`.",
-          "format": "uint32",
-          "minimum": 0,
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "max_temperature": {
-          "default": null,
-          "description": "Upper sampling temperature cap tighter than the portable range.",
-          "format": "double",
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "temperature": {
-          "$ref": "#/$defs/ModelControlSupport",
-          "default": "unknown",
-          "description": "Restrictions on explicit sampling temperature."
-        },
-        "thinking_on": {
-          "$ref": "#/$defs/ThinkingActivation",
-          "default": "enabled",
-          "description": "Rule for enabling thinking without an explicit native budget."
-        },
-        "tools": {
-          "$ref": "#/$defs/ModelControlSupport",
-          "default": "unknown",
-          "description": "Restrictions on offering tools or continuing a tool exchange."
-        }
-      },
-      "type": "object"
-    },
     "ModelControlsOverride": {
       "additionalProperties": false,
-      "description": "Partial runtime-control override mirroring [`ModelControls`].",
+      "description": "Partial runtime-control delta mirroring [`ModelControls`]; only explicitly\nset fields are serialized and applied, leaving unset base controls intact.",
       "properties": {
         "budget_below_max_tokens": {
-          "default": null,
           "description": "Whether a reasoning budget must leave at least one token inside `max_tokens`.",
           "type": [
             "boolean",
@@ -257,7 +149,6 @@
           ]
         },
         "budget_range": {
-          "default": null,
           "description": "Inclusive `[min, max]` native reasoning-token bounds.",
           "items": {
             "format": "uint32",
@@ -280,11 +171,9 @@
               "type": "null"
             }
           ],
-          "default": null,
           "description": "How input and output share the context window."
         },
         "default_max_tokens": {
-          "default": null,
           "description": "Output cap the transport must send when omitted by the caller.",
           "format": "uint32",
           "minimum": 0,
@@ -294,7 +183,6 @@
           ]
         },
         "default_thinking": {
-          "default": null,
           "description": "Whether a switchable deployment thinks when controls are omitted.",
           "type": [
             "boolean",
@@ -302,7 +190,6 @@
           ]
         },
         "effort_when_off": {
-          "default": null,
           "description": "Whether effort controls response work when thinking is off.",
           "type": [
             "boolean",
@@ -310,7 +197,6 @@
           ]
         },
         "effort_with_budget": {
-          "default": null,
           "description": "Whether effort and an explicit reasoning budget may be combined.",
           "type": [
             "boolean",
@@ -318,7 +204,6 @@
           ]
         },
         "max_input": {
-          "default": null,
           "description": "Additional input-only cap applied alongside `context_window`.",
           "format": "uint32",
           "minimum": 0,
@@ -328,7 +213,6 @@
           ]
         },
         "max_temperature": {
-          "default": null,
           "description": "Upper sampling temperature cap tighter than the portable range.",
           "format": "double",
           "type": [
@@ -345,7 +229,6 @@
               "type": "null"
             }
           ],
-          "default": null,
           "description": "Restrictions on explicit sampling temperature."
         },
         "thinking_on": {
@@ -357,7 +240,6 @@
               "type": "null"
             }
           ],
-          "default": null,
           "description": "Rule for enabling thinking without an explicit native budget."
         },
         "tools": {
@@ -369,7 +251,6 @@
               "type": "null"
             }
           ],
-          "default": null,
           "description": "Restrictions on offering tools or continuing a tool exchange."
         }
       },

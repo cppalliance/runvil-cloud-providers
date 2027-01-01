@@ -79,7 +79,27 @@ local ALLOWED_CONTROL_KEYS = {
   tools = true,
 }
 local ALLOWED_THINKING_KEYS = { supported = true, enabled = true, adaptive = true }
+local ALLOWED_DIALECT_KEYS = {
+  context_window = true, max_output = true, thinking_mode = true,
+  effort_levels = true, default_effort = true, controls = true,
+}
 local ALLOWED_PROVENANCE_KEYS = { source = true, reviewed_at = true, urls = true, note = true }
+
+local function has_any_entry(tbl)
+  return type(tbl) == "table" and next(tbl) ~= nil
+end
+
+local function dialect_has_metadata(delta)
+  if type(delta) ~= "table" then return false end
+  for k, v in pairs(delta) do
+    if k == "controls" then
+      if has_any_entry(v) then return true end
+    elseif v ~= nil then
+      return true
+    end
+  end
+  return false
+end
 
 local function validate_controls(controls, prefix)
   if type(controls) ~= "table" then
@@ -151,11 +171,24 @@ local function validate_override(override)
       return "unknown override field: " .. tostring(k)
     end
     if k ~= "provenance" and v ~= nil then
-      meta_count = meta_count + 1
+      if k == "thinking" or k == "controls" then
+        if has_any_entry(v) then meta_count = meta_count + 1 end
+      elseif k == "dialects" then
+        if type(v) == "table" then
+          for _, delta in pairs(v) do
+            if dialect_has_metadata(delta) then
+              meta_count = meta_count + 1
+              break
+            end
+          end
+        end
+      else
+        meta_count = meta_count + 1
+      end
     end
   end
   if meta_count == 0 then
-    return "override must set at least one metadata field beyond provenance"
+    return "override must set at least one non-empty metadata field beyond provenance"
   end
   if override.kind ~= nil and not VALID_KINDS[override.kind] then
     return "override.kind must be one of chat, embedding, classifier, speech, transcription, image, video"
@@ -190,6 +223,14 @@ local function validate_override(override)
     for dialect, delta in pairs(override.dialects) do
       if type(delta) ~= "table" then
         return "override.dialects." .. tostring(dialect) .. " must be an object"
+      end
+      for dk, dv in pairs(delta) do
+        if not ALLOWED_DIALECT_KEYS[dk] then
+          return "override.dialects." .. tostring(dialect) .. "." .. tostring(dk) .. " is not allowed"
+        end
+        if dk == "thinking_mode" and not VALID_THINKING_MODES[dv] then
+          return "override.dialects." .. tostring(dialect) .. ".thinking_mode must be never, always, or switchable"
+        end
       end
       if delta.controls ~= nil then
         local err = validate_controls(delta.controls, "override.dialects." .. tostring(dialect) .. ".controls")
