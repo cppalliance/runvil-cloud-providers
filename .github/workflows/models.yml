@@ -60,6 +60,7 @@ jobs:
           set -euo pipefail
           sheet="$RUNNER_TEMP/cloud-provider-models.json"
           target/release/shared-cloud-providers "$sheet"
+          gzip -9 -n -k -f "$sheet"
           echo "SHEET=$sheet" >> "$GITHUB_ENV"
 
       # Gate: no provider key value may appear in the published sheet.
@@ -94,7 +95,13 @@ jobs:
               <(jq -S '.providers | with_entries(.value |= .models)' "$previous") \
               <(jq -S '.providers | with_entries(.value |= .models)' "$SHEET")
             then
-              changed=false
+              gz_status="$(curl -sSL -o /dev/null -w '%{http_code}' "${url}.gz" || true)"
+              if [ "$gz_status" = "200" ]; then
+                changed=false
+              elif [ "$gz_status" != "404" ]; then
+                echo "::error::previous gzip asset check returned HTTP $gz_status"
+                exit 1
+              fi
             fi
           elif [ "$status" != "404" ]; then
             echo "::error::previous asset download returned HTTP $status"
@@ -114,4 +121,4 @@ jobs:
           gh release view models --repo "$repo" \
             || gh release create models --repo "$repo" --title models \
               --notes "Rolling release carrying the latest cloud-provider-models.json."
-          gh release upload models "$SHEET" --clobber --repo "$repo"
+          gh release upload models "$SHEET" "$SHEET.gz" --clobber --repo "$repo"

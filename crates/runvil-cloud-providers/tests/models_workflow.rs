@@ -36,4 +36,16 @@ fn the_data_workflow_reads_the_rolling_tag_for_both_urls() {
         MODELS_WORKFLOW.contains("gh release upload models \"$SHEET\""),
         "the publish step must upload into the rolling `models` tag"
     );
+    assert!(
+        MODELS_WORKFLOW.contains("gzip -9 -n -k -f \"$sheet\""),
+        "the build step must produce a deterministic gzipped sheet alongside the JSON"
+    );
+    assert!(
+        MODELS_WORKFLOW.contains("gh release upload models \"$SHEET\" \"$SHEET.gz\""),
+        "the publish step must upload both cloud-provider-models.json and .json.gz"
+    );
+    assert!(
+        MODELS_WORKFLOW.contains("\"${url}.gz\""),
+        "change detection must force publication when the .json.gz asset is missing"
+    );
 }
