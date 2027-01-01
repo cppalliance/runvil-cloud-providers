@@ -83,39 +83,58 @@ pub(super) fn base_entry(id: &str, created: Option<i64>) -> ModelEntry {
 }
 
 /// Maps a provider's reported input modality list (case-insensitively) into
-/// canonical three-state [`InputModalities`]. Call only when the provider
-/// actually reported an input-modality list.
+/// canonical three-state [`InputModalities`]. Returns all-`None` when the list
+/// is empty or contains no recognized modality spellings.
 pub(super) fn input_modalities_from_list(inputs: &[String]) -> InputModalities {
     let has = |names: &[&str]| {
         inputs
             .iter()
             .any(|m| names.iter().any(|name| m.eq_ignore_ascii_case(name)))
     };
+    let text = has(&["text"]);
+    let image = has(&["image"]);
+    let audio = has(&["audio"]);
+    let video = has(&["video"]);
+    let pdf = has(&["pdf", "file", "document"]);
+    if !(text || image || audio || video || pdf) {
+        return InputModalities::default();
+    }
     InputModalities {
-        text: Some(has(&["text"])),
-        image: Some(has(&["image"])),
-        audio: Some(has(&["audio"])),
-        video: Some(has(&["video"])),
-        pdf: Some(has(&["pdf", "file", "document"])),
+        text: Some(text),
+        image: Some(image),
+        audio: Some(audio),
+        video: Some(video),
+        pdf: Some(pdf),
     }
 }
 
 /// Maps a provider's reported output modality list (case-insensitively) into
 /// canonical three-state [`OutputModalities`]. Vendor wire quirks
-/// (`"embeddings"`, `"SPEECH"`) normalize here at the provider boundary.
+/// (`"embeddings"`, `"SPEECH"`, `"transcription"`) normalize here at the
+/// provider boundary. Returns all-`None` when the list is empty or contains
+/// no recognized modality spellings (for example `"rerank"`).
 pub(super) fn output_modalities_from_list(outputs: &[String]) -> OutputModalities {
     let has = |names: &[&str]| {
         outputs
             .iter()
             .any(|m| names.iter().any(|name| m.eq_ignore_ascii_case(name)))
     };
+    let text = has(&["text", "transcription"]);
+    let image = has(&["image"]);
+    let audio = has(&["audio", "speech"]);
+    let video = has(&["video"]);
+    let embedding = has(&["embedding", "embeddings"]);
+    let file = has(&["file"]);
+    if !(text || image || audio || video || embedding || file) {
+        return OutputModalities::default();
+    }
     OutputModalities {
-        text: Some(has(&["text"])),
-        image: Some(has(&["image"])),
-        audio: Some(has(&["audio", "speech"])),
-        video: Some(has(&["video"])),
-        embedding: Some(has(&["embedding", "embeddings"])),
-        file: Some(has(&["file"])),
+        text: Some(text),
+        image: Some(image),
+        audio: Some(audio),
+        video: Some(video),
+        embedding: Some(embedding),
+        file: Some(file),
     }
 }
 
@@ -164,5 +183,18 @@ mod tests {
             Date::from_calendar_date(2026, Month::July, 1).ok(),
             "1782864000 is 2026-07-01T00:00:00Z"
         );
+    }
+
+    #[test]
+    fn output_modalities_map_transcription_to_text_and_leave_unrecognized_unknown() {
+        let transcription = output_modalities_from_list(&["transcription".to_owned()]);
+        assert_eq!(transcription.text, Some(true));
+        assert_eq!(transcription.audio, Some(false));
+
+        let rerank = output_modalities_from_list(&["rerank".to_owned()]);
+        assert_eq!(rerank, OutputModalities::default());
+
+        let empty_in = input_modalities_from_list(&[]);
+        assert_eq!(empty_in, InputModalities::default());
     }
 }

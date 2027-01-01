@@ -7,23 +7,22 @@ on:
   workflow_dispatch:
     inputs:
       provider:
-        description: Optional provider slug to focus enrichment on (e.g. openai, gemini)
+        description: Optional provider slug to focus gap reporting on (e.g. openai, gemini)
         required: false
         default: ''
       max_models:
-        description: Maximum number of incomplete models to report/research per run
+        description: Maximum number of incomplete models to include in the gap batch
         required: false
         default: '5'
 
 jobs:
   enrich:
     runs-on: ubuntu-24.04
-    # Isolated from publishing: opens PRs against overrides/** for human
-    # review and never holds models.yml provider publishing keys or writes
-    # directly to the rolling models release.
+    # Strictly read-only and isolated from models.yml publishing secrets and
+    # rolling release uploads. Produces a bounded gap batch artifact and job
+    # summary for human/prompt enrichment PRs against overrides/**.
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     steps:
       - name: Check out this repository
         uses: actions/checkout@v4
@@ -58,31 +57,17 @@ jobs:
           count="$(jq 'length' "$batch")"
           echo "count=$count" >> "$GITHUB_OUTPUT"
           echo "batch=$batch" >> "$GITHUB_OUTPUT"
-          cat "$batch"
+          {
+            echo "## Model metadata gap batch ($count entries)"
+            echo ""
+            echo '```json'
+            cat "$batch"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Validate overrides before opening PR
-        if: steps.gaps.outputs.count != '0'
-        run: cargo test --locked --workspace
-
-      - name: Open PR when overrides changed
-        if: steps.gaps.outputs.count != '0'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          if git diff --quiet -- overrides/; then
-            echo "No override edits produced; skipping PR."
-            exit 0
-          fi
-          branch="enrich/overrides-$(date -u +%Y%m%d-%H%M%S)"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
-          git add overrides/
-          git commit -m "Enrich model metadata overrides"
-          git push origin "$branch"
-          gh pr create \
-            --base master \
-            --head "$branch" \
-            --title "Enrich model metadata overrides" \
-            --body "Automated metadata enrichment candidates validated against schema/override.schema.json. Review provenance URLs before merging."
+      - name: Upload gap batch artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-metadata-gaps
+          path: ${{ steps.gaps.outputs.batch }}
+          retention-days: 14

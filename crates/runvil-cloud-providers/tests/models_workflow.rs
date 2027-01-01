@@ -80,8 +80,8 @@ fn the_enrichment_workflow_is_isolated_from_publishing_secrets_and_releases() {
         );
     }
     assert!(
-        ENRICH_WORKFLOW.contains("pull-requests: write"),
-        "enrich.yml must open pull requests for human review"
+        ENRICH_WORKFLOW.contains("contents: read"),
+        "enrich.yml must stay read-only until an automated researcher step is wired in"
     );
     assert!(
         ENRICH_WORKFLOW.contains("--gaps"),

@@ -83,4 +83,4 @@ Sparse provider endpoints omit permanent facts (context windows, effort levels, 
 
 Once a week (Monday 12:00 UTC), whenever a reviewed PR changes `overrides/**` on `master`, or on manual workflow dispatch, `.github/workflows/models.yml` builds `shared-cloud-providers` and runs it with the repository's GitHub secrets. The binary fetches every provider, applies checked-in overrides from `overrides/*.json`, validates the output against `schema/sheet.schema.json`, scans the rendered JSON to prove no `*_API_KEY` value leaked, compares `.providers | with_entries(.value |= .models)` against the previous rolling release, and overwrites the rolling `models` release asset in place when models changed.
 
-A separate `.github/workflows/enrich.yml` workflow runs without any publishing secrets or release-upload permissions to scan `--gaps` and open reviewable PRs against `overrides/**`.
+A separate read-only `.github/workflows/enrich.yml` workflow runs without any publishing secrets or release-upload permissions to scan `--gaps` and publish a bounded batch of incomplete models as a workflow artifact and job summary for `overrides/**` enrichment PRs.
